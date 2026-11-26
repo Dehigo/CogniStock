@@ -33,6 +33,8 @@ Fase 3/
 ├── Evidencias Individuales/
 └── Evidencias Grupales/
 
-## Mapa de Flujo
+# Mapa de Flujo
 
-[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/dehigo/cognistock?utm_source=readme&utm_medium=badge)
+[![Architecture diagram of dehigo/cognistock](https://gitdiagram.com/dehigo/cognistock/diagram.png)](https://gitdiagram.com/dehigo/cognistock?utm_source=readme&utm_medium=picture)
+
+
