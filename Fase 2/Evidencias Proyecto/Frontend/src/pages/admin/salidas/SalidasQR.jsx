@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { buscarProductoPorQr, registrarSalidaQr } from '../../../services/api';
 import QrScanner from '../../../components/QrScanner';
+import QrCelular from './QrCelular';
+
+// En celulares y tablets la pantalla es táctil; en el PC no, y ahí conviene ofrecer el QR para el teléfono.
+const ES_COMPUTADOR = !window.matchMedia('(pointer: coarse)').matches;
 
 function formatearNumero(valor) {
   return Number(valor ?? 0).toLocaleString('es-CL');
@@ -177,6 +181,8 @@ function SalidasQR({ token }) {
               Cerrar
             </button>
           </div>
+
+          {ES_COMPUTADOR && <QrCelular />}
 
           <div className="camara-visor">
             <QrScanner onScanSuccess={handleScanSuccess} />
