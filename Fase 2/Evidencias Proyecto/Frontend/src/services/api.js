@@ -103,6 +103,26 @@ export function desactivarCategoria(token, id) {
   return pedir(`/categorias/${id}/`, { method: 'DELETE', token });
 }
 
+export function listarUbicaciones(token, filtros = {}) {
+  return pedir(`/ubicaciones/?${armarFiltros(filtros)}`, { token });
+}
+
+export function crearUbicacion(token, datos) {
+  return pedir('/ubicaciones/', { method: 'POST', token, body: JSON.stringify(datos) });
+}
+
+export function editarUbicacion(token, id, datos) {
+  return pedir(`/ubicaciones/${id}/`, { method: 'PATCH', token, body: JSON.stringify(datos) });
+}
+
+export function desactivarUbicacion(token, id) {
+  return pedir(`/ubicaciones/${id}/`, { method: 'DELETE', token });
+}
+
+export function listarLotes(token, filtros = {}) {
+  return pedir(`/lotes/?${armarFiltros(filtros)}`, { token });
+}
+
 export function listarProductos(token, filtros = {}) {
   return pedir(`/productos/?${armarFiltros(filtros)}`, { token });
 }

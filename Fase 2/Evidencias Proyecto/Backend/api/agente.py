@@ -17,10 +17,12 @@ from api.models import (
     ConversacionAgente,
     EjecucionToolAgente,
     LlamadaApiExterna,
+    Lote,
     Movimiento,
     Producto,
     RecomendacionReposicion,
 )
+from api.servicio_inventario import limite_aviso_vencimiento
 
 MAX_PASOS = 4  # máximo de idas y vueltas con el modelo por pregunta
 LIMITE_RESULTADOS = 15
@@ -85,6 +87,22 @@ def ultimos_movimientos(codigo_producto: str = "", limite: int = 10) -> list:
 
 
 @tool
+def lotes_por_vencer() -> list:
+    """Lista los lotes con unidades que ya vencieron o vencen pronto, con su ubicación en la bodega."""
+    lotes = Lote.objects.select_related("producto__ubicacion").order_by("fecha_vencimiento")
+    lotes = lotes.filter(cantidad_actual__gt=0, fecha_vencimiento__lte=limite_aviso_vencimiento())
+    return [
+        {
+            "producto": l.producto.nombre,
+            "ubicacion": l.producto.ubicacion.nombre if l.producto.ubicacion else None,
+            "vence": l.fecha_vencimiento.isoformat(),
+            "unidades": l.cantidad_actual,
+        }
+        for l in lotes[:LIMITE_RESULTADOS]
+    ]
+
+
+@tool
 def proponer_reposicion(codigo_producto: str, cantidad: int, justificacion: str) -> dict:
     """Propone reponer un producto. No compra ni cambia stock: crea una propuesta que un encargado acepta o descarta."""
     # Solo valida. La propuesta se guarda en _ejecutar_tool, que conoce la conversación.
@@ -96,7 +114,10 @@ def proponer_reposicion(codigo_producto: str, cantidad: int, justificacion: str)
     return {"producto_id": producto.id, "producto": producto.nombre, "cantidad": int(cantidad), "justificacion": justificacion}
 
 
-TOOLS = {t.name: t for t in (buscar_productos, productos_stock_bajo, ultimos_movimientos, proponer_reposicion)}
+TOOLS = {
+    t.name: t
+    for t in (buscar_productos, productos_stock_bajo, ultimos_movimientos, lotes_por_vencer, proponer_reposicion)
+}
 
 
 def crear_modelo():

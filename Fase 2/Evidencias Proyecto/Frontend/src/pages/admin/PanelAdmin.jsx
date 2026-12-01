@@ -12,7 +12,9 @@ import Productos from './productos/Productos';
 import Proveedores from './proveedores/Proveedores';
 import SalidasQR from './salidas/SalidasQR';
 import { ROL_ADMINISTRADOR, seccionesDelRol, seccionInicial } from './secciones';
+import Ubicaciones from './ubicaciones/Ubicaciones';
 import Usuarios from './usuarios/Usuarios';
+import Vencimientos from './vencimientos/Vencimientos';
 import '../../styles/admin.css';
 
 const PANTALLAS = {
@@ -20,6 +22,7 @@ const PANTALLAS = {
   usuarios: Usuarios,
   productos: Productos,
   categorias: Categorias,
+  ubicaciones: Ubicaciones,
   proveedores: Proveedores,
   cotizaciones: Cotizaciones,
   entradas: Entradas,
@@ -28,6 +31,7 @@ const PANTALLAS = {
   salidas: SalidasQR,
   bitacora: Bitacora,
   alertas: AlertasStock,
+  vencimientos: Vencimientos,
   parametros: Parametros,
 };
 
@@ -76,6 +80,12 @@ const ICONOS = {
       <line x1="7" y1="7" x2="7.01" y2="7" />
     </Icono>
   ),
+  ubicaciones: (
+    <Icono>
+      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+      <circle cx="12" cy="10" r="3" />
+    </Icono>
+  ),
   proveedores: (
     <Icono>
       <rect x="1" y="3" width="15" height="13" />
@@ -118,6 +128,14 @@ const ICONOS = {
     <Icono>
       <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
       <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+    </Icono>
+  ),
+  vencimientos: (
+    <Icono>
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+      <line x1="16" y1="2" x2="16" y2="6" />
+      <line x1="8" y1="2" x2="8" y2="6" />
+      <line x1="3" y1="10" x2="21" y2="10" />
     </Icono>
   ),
   agente: (

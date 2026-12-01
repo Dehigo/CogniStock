@@ -3,7 +3,7 @@ import re
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 
-from api.models import CategoriaProducto, Producto, Proveedor
+from api.models import CategoriaProducto, Lote, Producto, Proveedor, Ubicacion
 
 # Códigos que se imprimen o escanean: solo letras, números, punto, guion y guion bajo (sin espacios).
 CODIGO_PERMITIDO = re.compile(r"[A-Za-z0-9._-]*")
@@ -28,8 +28,42 @@ class CategoriaSerializer(serializers.ModelSerializer):
         }
 
 
+class UbicacionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Ubicacion
+        fields = ["id", "nombre", "descripcion", "activo"]
+        extra_kwargs = {
+            "nombre": {
+                "validators": [
+                    UniqueValidator(Ubicacion.objects.all(), "Ya existe una ubicación con este nombre.", lookup="iexact"),
+                ],
+            },
+        }
+
+
+class LoteSerializer(serializers.ModelSerializer):
+    producto_codigo = serializers.CharField(source="producto.codigo", read_only=True)
+    producto_nombre = serializers.CharField(source="producto.nombre", read_only=True)
+    ubicacion_nombre = serializers.CharField(source="producto.ubicacion.nombre", read_only=True, default=None)
+
+    class Meta:
+        model = Lote
+        fields = [
+            "id",
+            "producto",
+            "producto_codigo",
+            "producto_nombre",
+            "ubicacion_nombre",
+            "fecha_llegada",
+            "fecha_vencimiento",
+            "cantidad_inicial",
+            "cantidad_actual",
+        ]
+
+
 class ProductoSerializer(serializers.ModelSerializer):
     categoria_nombre = serializers.CharField(source="categoria.nombre", read_only=True, default=None)
+    ubicacion_nombre = serializers.CharField(source="ubicacion.nombre", read_only=True, default=None)
     stock_actual = serializers.IntegerField(source="stock.cantidad", read_only=True)
 
     class Meta:
@@ -42,6 +76,8 @@ class ProductoSerializer(serializers.ModelSerializer):
             "descripcion",
             "categoria",
             "categoria_nombre",
+            "ubicacion",
+            "ubicacion_nombre",
             "unidad_medida",
             "precio_referencia",
             "stock_minimo",
@@ -76,9 +112,16 @@ class ProductoSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("La categoría está inactiva.")
         return categoria
 
+    def validate_ubicacion(self, ubicacion):
+        actual = self.instance.ubicacion if self.instance else None
+        if ubicacion and not ubicacion.activo and ubicacion != actual:
+            raise serializers.ValidationError("La ubicación está inactiva.")
+        return ubicacion
+
 
 class ProductoQrSerializer(serializers.ModelSerializer):
     categoria_nombre = serializers.CharField(source="categoria.nombre", read_only=True, default=None)
+    ubicacion_nombre = serializers.CharField(source="ubicacion.nombre", read_only=True, default=None)
     stock_actual = serializers.SerializerMethodField()
 
     class Meta:
@@ -91,6 +134,7 @@ class ProductoQrSerializer(serializers.ModelSerializer):
             "descripcion",
             "categoria",
             "categoria_nombre",
+            "ubicacion_nombre",
             "unidad_medida",
             "stock_minimo",
             "stock_actual",

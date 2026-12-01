@@ -156,6 +156,20 @@ class CategoriaProducto(models.Model):
         return self.nombre
 
 
+class Ubicacion(models.Model):
+    """Lugar físico de la bodega donde se guarda un producto (ej.: Bodega 1 - Pasillo A - Estante 3)."""
+
+    nombre = models.CharField(max_length=100, unique=True)
+    descripcion = models.CharField(max_length=255, blank=True)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "ubicaciones"
+
+    def __str__(self):
+        return self.nombre
+
+
 class Producto(models.Model):
     codigo = models.CharField(max_length=80, unique=True)
     codigo_qr = models.CharField(max_length=255, unique=True, null=True, blank=True)
@@ -163,6 +177,13 @@ class Producto(models.Model):
     descripcion = models.TextField(blank=True)
     categoria = models.ForeignKey(
         CategoriaProducto,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="productos",
+    )
+    ubicacion = models.ForeignKey(
+        Ubicacion,
         on_delete=models.PROTECT,
         null=True,
         blank=True,
@@ -359,6 +380,32 @@ class DetalleEntrada(models.Model):
         db_table = "detalle_entrada"
         constraints = [
             models.CheckConstraint(condition=Q(cantidad__gt=0), name="ck_detalle_entrada_cantidad"),
+        ]
+
+
+class Lote(models.Model):
+    """Unidades de un producto que llegaron juntas. El stock de un producto es la suma de sus lotes."""
+
+    producto = models.ForeignKey(Producto, on_delete=models.PROTECT, related_name="lotes")
+    # Vacío solo en el lote inicial que la migración creó con el stock que ya existía.
+    detalle_entrada = models.OneToOneField(
+        DetalleEntrada, on_delete=models.PROTECT, null=True, blank=True, related_name="lote"
+    )
+    fecha_llegada = models.DateField()
+    fecha_vencimiento = models.DateField(null=True, blank=True)  # vacío = no vence
+    cantidad_inicial = models.IntegerField()
+    cantidad_actual = models.IntegerField()
+
+    class Meta:
+        db_table = "lotes"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(cantidad_actual__gte=0, cantidad_actual__lte=F("cantidad_inicial")), name="ck_lote_cantidad"
+            ),
+            models.CheckConstraint(
+                condition=Q(fecha_vencimiento__isnull=True) | Q(fecha_vencimiento__gt=F("fecha_llegada")),
+                name="ck_lote_vencimiento",
+            ),
         ]
 
 

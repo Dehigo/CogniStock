@@ -1,7 +1,9 @@
 from django.core.management import call_command
 from django.test import TestCase
 
-from api.models import AlertaStock, Cotizacion, Movimiento, Producto, Stock, Usuario
+from django.db.models import Sum
+
+from api.models import AlertaStock, Cotizacion, Lote, Movimiento, Producto, Stock, Usuario
 
 
 class CargarDemoTests(TestCase):
@@ -17,6 +19,12 @@ class CargarDemoTests(TestCase):
         self.assertEqual(Stock.objects.get(producto__codigo="CLA-01").cantidad, 15)
         self.assertEqual(Movimiento.objects.count(), 7 + 5)  # 7 productos recibidos + 5 salidas
         self.assertTrue(AlertaStock.objects.filter(producto__codigo="CLA-01", estado="ACTIVA").exists())
+        self.assertFalse(Producto.objects.filter(ubicacion__isnull=True).exists())
+        self.assertTrue(Lote.objects.filter(producto__codigo="PIN-01", fecha_vencimiento__isnull=False).exists())
+        # El stock de cada producto es la suma de sus lotes.
+        for producto in Producto.objects.select_related("stock"):
+            lotes = producto.lotes.aggregate(total=Sum("cantidad_actual"))["total"] or 0
+            self.assertEqual(producto.stock.cantidad, lotes, producto.codigo)
 
     def test_login_con_usuario_o_email(self):
         call_command("cargar_demo", verbosity=0)

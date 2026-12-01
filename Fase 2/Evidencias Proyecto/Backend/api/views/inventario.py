@@ -1,14 +1,22 @@
 from django.db import transaction
 from django.db.models import F, Q, ProtectedError
-from rest_framework import status, viewsets
+from django.utils import timezone
+from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
 
 from api import servicio_inventario
 from api.bitacora import registrar_en_bitacora
-from api.models import CategoriaProducto, Producto, Proveedor, Stock
+from api.models import CategoriaProducto, Lote, Producto, Proveedor, Stock, Ubicacion
 from api.permissions import EsAdministrador, PuedeGestionarInventario, PuedeRegistrarSalidas
-from api.serializers import CategoriaSerializer, ProductoQrSerializer, ProductoSerializer, ProveedorSerializer
+from api.serializers import (
+    CategoriaSerializer,
+    LoteSerializer,
+    ProductoQrSerializer,
+    ProductoSerializer,
+    ProveedorSerializer,
+    UbicacionSerializer,
+)
 from api.servicio_inventario import Rechazo
 
 
@@ -32,7 +40,7 @@ def producto_por_qr(request):
 def registrar_salida(request):
     datos = request.data
     try:
-        salida, stock_restante = servicio_inventario.registrar_salida(
+        salida, stock_restante, vencidas = servicio_inventario.registrar_salida(
             request.user, datos.get("codigo_qr"), datos.get("cantidad"), datos.get("observaciones")
         )
     except Rechazo as rechazo:
@@ -52,6 +60,8 @@ def registrar_salida(request):
             "producto": linea.producto.nombre,
             "cantidad": linea.cantidad,
             "stock_restante": stock_restante,
+            # Se avisa, pero no se bloquea: quien despacha decide (propuesta RB-P10).
+            "advertencia": f"{vencidas} unidad(es) salieron de un lote vencido." if vencidas else "",
         },
         status=status.HTTP_201_CREATED,
     )
@@ -87,13 +97,68 @@ class CategoriaViewSet(viewsets.ModelViewSet):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+class UbicacionViewSet(viewsets.ModelViewSet):
+    serializer_class = UbicacionSerializer
+    permission_classes = [PuedeGestionarInventario]
+    http_method_names = ["get", "post", "patch", "delete"]
+
+    def get_queryset(self):
+        ubicaciones = Ubicacion.objects.order_by("nombre")
+        activo = self.request.query_params.get("activo")
+        if activo in ("true", "false"):
+            ubicaciones = ubicaciones.filter(activo=activo == "true")
+        return ubicaciones
+
+    def perform_create(self, serializer):
+        ubicacion = serializer.save()
+        registrar_en_bitacora(self.request, "UBICACION_CREADA", self.request.user, "ubicaciones", ubicacion.id)
+
+    def perform_update(self, serializer):
+        ubicacion = serializer.save()
+        registrar_en_bitacora(self.request, "UBICACION_EDITADA", self.request.user, "ubicaciones", ubicacion.id)
+
+    def destroy(self, request, *args, **kwargs):
+        ubicacion = self.get_object()
+        ubicacion.activo = False
+        ubicacion.save(update_fields=["activo"])
+        registrar_en_bitacora(request, "UBICACION_DESACTIVADA", request.user, "ubicaciones", ubicacion.id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class LoteViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """Solo lectura: los lotes los crean las entradas y los descuentan las salidas (servicio central)."""
+
+    serializer_class = LoteSerializer
+    permission_classes = [PuedeGestionarInventario]
+
+    def get_queryset(self):
+        # Solo lotes con unidades, ordenados por vencimiento (los que no vencen, al final).
+        lotes = Lote.objects.select_related("producto__ubicacion").filter(cantidad_actual__gt=0)
+        lotes = lotes.order_by(F("fecha_vencimiento").asc(nulls_last=True), "fecha_llegada")
+        parametros = self.request.query_params
+
+        producto = parametros.get("producto", "")
+        if producto.isdigit():
+            lotes = lotes.filter(producto_id=producto)
+
+        estado = parametros.get("estado")
+        if estado == "vencidos":
+            lotes = lotes.filter(fecha_vencimiento__lt=timezone.localdate())
+        elif estado == "por_vencer":
+            lotes = lotes.filter(
+                fecha_vencimiento__gte=timezone.localdate(),
+                fecha_vencimiento__lte=servicio_inventario.limite_aviso_vencimiento(),
+            )
+        return lotes[:500]
+
+
 class ProductoViewSet(viewsets.ModelViewSet):
     serializer_class = ProductoSerializer
     permission_classes = [PuedeGestionarInventario]
     http_method_names = ["get", "post", "patch", "delete"]
 
     def get_queryset(self):
-        productos = Producto.objects.select_related("categoria", "stock").order_by("nombre")
+        productos = Producto.objects.select_related("categoria", "ubicacion", "stock").order_by("nombre")
         parametros = self.request.query_params
 
         buscar = parametros.get("buscar", "").strip()
@@ -107,6 +172,10 @@ class ProductoViewSet(viewsets.ModelViewSet):
         activo = parametros.get("activo")
         if activo in ("true", "false"):
             productos = productos.filter(activo=activo == "true")
+
+        ubicacion = parametros.get("ubicacion")
+        if ubicacion and ubicacion.isdigit():
+            productos = productos.filter(ubicacion_id=ubicacion)
 
         if parametros.get("stock_bajo") == "true":
             productos = productos.filter(stock__cantidad__lt=F("stock_minimo"))

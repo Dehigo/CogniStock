@@ -131,10 +131,11 @@ class CotizacionSerializer(serializers.ModelSerializer):
 
 class DetalleEntradaSerializer(serializers.ModelSerializer):
     producto_nombre = serializers.CharField(source="producto.nombre", read_only=True)
+    fecha_vencimiento = serializers.DateField(source="lote.fecha_vencimiento", read_only=True, default=None)
 
     class Meta:
         model = DetalleEntrada
-        fields = ["producto", "producto_nombre", "cantidad"]
+        fields = ["producto", "producto_nombre", "cantidad", "fecha_vencimiento"]
 
 
 class EntradaSerializer(serializers.ModelSerializer):

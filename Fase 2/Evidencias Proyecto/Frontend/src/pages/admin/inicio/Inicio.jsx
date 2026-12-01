@@ -18,6 +18,14 @@ function Icono({ children }) {
 }
 
 const ICONOS = {
+  vencimiento: (
+    <Icono>
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+      <line x1="16" y1="2" x2="16" y2="6" />
+      <line x1="8" y1="2" x2="8" y2="6" />
+      <line x1="3" y1="10" x2="21" y2="10" />
+    </Icono>
+  ),
   stock: (
     <Icono>
       <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
@@ -110,6 +118,8 @@ function Inicio({ token, usuarioActual }) {
             <Tarjeta titulo="Alertas activas" numero={resumen.alertas_activas} texto="sin atender" seccion="alertas" alerta icono="alertas" variante="rojo" />
             <Tarjeta titulo="Por aprobar" numero={resumen.cotizaciones_por_aprobar} texto="cotizaciones registradas" seccion="cotizaciones" icono="cotizacion" variante="amarillo" />
             <Tarjeta titulo="Por recibir" numero={resumen.cotizaciones_por_recibir} texto="cotizaciones aprobadas" seccion="entradas" icono="recibir" variante="azul" />
+            <Tarjeta titulo="Por vencer" numero={resumen.lotes_por_vencer} texto="lotes vencen pronto" seccion="vencimientos" alerta icono="vencimiento" variante="amarillo" />
+            <Tarjeta titulo="Vencidos" numero={resumen.lotes_vencidos} texto="lotes con unidades vencidas" seccion="vencimientos" alerta icono="vencimiento" variante="rojo" />
             <Tarjeta titulo="Entradas hoy" numero={resumen.entradas_hoy} texto="movimientos de entrada" seccion="movimientos" icono="entrada" variante="verde" />
             <Tarjeta titulo="Salidas hoy" numero={resumen.salidas_hoy} texto="movimientos de salida" seccion="movimientos" icono="salida" variante="gris" />
           </div>

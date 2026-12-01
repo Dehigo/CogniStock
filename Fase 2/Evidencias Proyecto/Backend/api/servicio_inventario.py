@@ -1,10 +1,13 @@
 """Servicio central de inventario: el ÚNICO lugar donde cambia el stock (RB-001 a RB-004, RB-P03).
 
 Cada operación ocurre dentro de una transacción: o se guarda todo, o no se guarda nada.
+El stock de un producto es la suma de sus lotes: entradas y salidas cambian ambos a la vez (propuesta RB-P08).
 """
 
+from datetime import date, timedelta
+
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import F, Sum
 from django.utils import timezone
 
 from api.models import (
@@ -16,7 +19,9 @@ from api.models import (
     EscaneoQR,
     EstadoCotizacion,
     HistorialEstadoCotizacion,
+    Lote,
     Movimiento,
+    ParametroSistema,
     Producto,
     Salida,
     Stock,
@@ -59,6 +64,44 @@ def cantidad_valida(valor):
     return int(valor)
 
 
+def vencimiento_valido(valor, llegada):
+    # Opcional. Si viene, debe ser una fecha AAAA-MM-DD posterior a la llegada (propuesta RB-P09).
+    if not valor:
+        return None
+    try:
+        vencimiento = date.fromisoformat(str(valor))
+    except ValueError:
+        raise Rechazo("VENCIMIENTO_INVALIDO", "La fecha de vencimiento no es válida (usa AAAA-MM-DD).", 400)
+    if vencimiento <= llegada:
+        raise Rechazo("VENCIMIENTO_INVALIDO", "La fecha de vencimiento debe ser posterior a la fecha de llegada.", 400)
+    return vencimiento
+
+
+def limite_aviso_vencimiento():
+    """Hasta qué fecha un vencimiento se considera "próximo". Los días se cambian en Parámetros (propuesta RB-P11)."""
+    valor = ParametroSistema.objects.filter(clave="DIAS_AVISO_VENCIMIENTO").values_list("valor", flat=True).first()
+    dias = int(valor) if str(valor).isdecimal() else 15
+    return timezone.localdate() + timedelta(days=dias)
+
+
+def descontar_de_lotes(producto, cantidad):
+    """Saca unidades de los lotes en orden FEFO: primero el que vence antes; los que no vencen, al final
+    y por orden de llegada (propuesta RB-P10). Devuelve cuántas unidades salieron de lotes ya vencidos."""
+    hoy = timezone.localdate()
+    vencidas = 0
+    lotes = Lote.objects.select_for_update().filter(producto=producto, cantidad_actual__gt=0)
+    for lote in lotes.order_by(F("fecha_vencimiento").asc(nulls_last=True), "fecha_llegada", "id"):
+        if cantidad == 0:
+            break
+        sale = min(cantidad, lote.cantidad_actual)
+        lote.cantidad_actual -= sale
+        lote.save(update_fields=["cantidad_actual"])
+        cantidad -= sale
+        if lote.fecha_vencimiento and lote.fecha_vencimiento < hoy:
+            vencidas += sale
+    return vencidas
+
+
 def buscar_producto_por_qr(codigo_qr):
     codigo_qr = str(codigo_qr or "").strip()
     if not codigo_qr:
@@ -91,7 +134,8 @@ def _revisar_alerta(producto, stock):
 
 
 def registrar_salida(usuario, codigo_qr, cantidad, observaciones=""):
-    """Resta stock de un producto identificado por su QR (RF-08). Devuelve (salida, stock que queda)."""
+    """Resta stock de un producto identificado por su QR (RF-08).
+    Devuelve (salida, stock que queda, unidades que salieron de lotes vencidos)."""
     cantidad = cantidad_valida(cantidad)
     observaciones = observaciones_validas(observaciones)
 
@@ -111,6 +155,7 @@ def registrar_salida(usuario, codigo_qr, cantidad, observaciones=""):
 
             stock.cantidad -= cantidad
             stock.save()
+            vencidas = descontar_de_lotes(producto, cantidad)
             salida = Salida.objects.create(usuario=usuario, observaciones=observaciones)
             DetalleSalida.objects.create(salida=salida, producto=producto, cantidad=cantidad, codigo_qr=producto.codigo_qr)
             Movimiento.objects.create(
@@ -131,7 +176,7 @@ def registrar_salida(usuario, codigo_qr, cantidad, observaciones=""):
             )
         raise
 
-    return salida, stock.cantidad
+    return salida, stock.cantidad, vencidas
 
 
 def estado_cotizacion(codigo):
@@ -185,7 +230,9 @@ def registrar_entrada(usuario, cotizacion_id, detalles, observaciones=""):
         recibido = cantidades_recibidas(cotizacion)
 
         # 1) Revisar todo antes de guardar nada.
+        hoy = timezone.localdate()
         llega = {}
+        vence = {}
         for detalle in detalles:
             producto_id = int(detalle["producto"]) if str(detalle.get("producto")).isdecimal() else None
             cantidad = cantidad_valida(detalle.get("cantidad"))
@@ -202,13 +249,14 @@ def registrar_entrada(usuario, cotizacion_id, detalles, observaciones=""):
                     pendiente=pendiente,
                 )
             llega[producto_id] = cantidad
+            vence[producto_id] = vencimiento_valido(detalle.get("fecha_vencimiento"), hoy)
 
         productos = Producto.objects.in_bulk(llega)
         for producto in productos.values():
             if not producto.activo:
                 raise Rechazo("PRODUCTO_INACTIVO", f"El producto {producto.nombre} está inactivo.", producto=producto)
 
-        # 2) Guardar: entrada, y por cada producto su detalle, stock y movimiento.
+        # 2) Guardar: entrada, y por cada producto su detalle, lote, stock y movimiento.
         observaciones = observaciones_validas(observaciones)
         entrada = Entrada.objects.create(cotizacion=cotizacion, usuario=usuario, observaciones=observaciones)
         for producto_id, cantidad in sorted(llega.items()):  # en orden, para bloquear siempre igual
@@ -216,7 +264,15 @@ def registrar_entrada(usuario, cotizacion_id, detalles, observaciones=""):
             stock = Stock.objects.select_for_update().get_or_create(producto=producto)[0]
             stock.cantidad += cantidad
             stock.save()
-            DetalleEntrada.objects.create(entrada=entrada, producto=producto, cantidad=cantidad)
+            linea = DetalleEntrada.objects.create(entrada=entrada, producto=producto, cantidad=cantidad)
+            Lote.objects.create(
+                producto=producto,
+                detalle_entrada=linea,
+                fecha_llegada=hoy,
+                fecha_vencimiento=vence[producto_id],
+                cantidad_inicial=cantidad,
+                cantidad_actual=cantidad,
+            )
             _revisar_alerta(producto, stock.cantidad)
             Movimiento.objects.create(
                 producto=producto, usuario=usuario, tipo="ENTRADA", cantidad=cantidad, entrada=entrada, observaciones=observaciones

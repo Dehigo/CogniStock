@@ -5,6 +5,7 @@ import {
   eliminarProducto,
   listarCategorias,
   listarProductos,
+  listarUbicaciones,
 } from '../../../services/api';
 import ProductoForm from './ProductoForm';
 import QrProducto from './QrProducto';
@@ -85,6 +86,8 @@ function Productos({ token, usuarioActual }) {
   const [categorias, setCategorias] = useState([]);
   const [buscar, setBuscar] = useState('');
   const [categoria, setCategoria] = useState('');
+  const [ubicaciones, setUbicaciones] = useState([]);
+  const [ubicacion, setUbicacion] = useState('');
   const [estado, setEstado] = useState('');
   const [stockBajo, setStockBajo] = useState(false);
   const [cargando, setCargando] = useState(true);
@@ -100,6 +103,7 @@ function Productos({ token, usuarioActual }) {
         await listarProductos(token, {
           buscar,
           categoria,
+          ubicacion,
           activo: estado,
           stock_bajo: stockBajo ? 'true' : '',
         }),
@@ -109,7 +113,7 @@ function Productos({ token, usuarioActual }) {
     } finally {
       setCargando(false);
     }
-  }, [token, buscar, categoria, estado, stockBajo]);
+  }, [token, buscar, categoria, ubicacion, estado, stockBajo]);
 
   useEffect(() => {
     const espera = setTimeout(cargarProductos, 300);
@@ -118,6 +122,7 @@ function Productos({ token, usuarioActual }) {
 
   useEffect(() => {
     listarCategorias(token).then(setCategorias).catch((err) => setError(err.message));
+    listarUbicaciones(token).then(setUbicaciones).catch((err) => setError(err.message));
   }, [token]);
 
   async function cambiarEstado(producto) {
@@ -155,6 +160,7 @@ function Productos({ token, usuarioActual }) {
   function limpiarFiltros() {
     setBuscar('');
     setCategoria('');
+    setUbicacion('');
     setEstado('');
     setStockBajo(false);
   }
@@ -225,6 +231,14 @@ function Productos({ token, usuarioActual }) {
             </option>
           ))}
         </select>
+        <select value={ubicacion} onChange={(e) => setUbicacion(e.target.value)} aria-label="Ubicación">
+          <option value="">Todas las ubicaciones</option>
+          {ubicaciones.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.nombre}
+            </option>
+          ))}
+        </select>
         <select value={estado} onChange={(e) => setEstado(e.target.value)} aria-label="Estado">
           <option value="">Todos los estados</option>
           <option value="true">Activos</option>
@@ -251,6 +265,7 @@ function Productos({ token, usuarioActual }) {
               <th>Código</th>
               <th>Nombre</th>
               <th>Categoría</th>
+              <th>Ubicación</th>
               <th>Unidad</th>
               <th>Stock</th>
               <th>Precio ref.</th>
@@ -261,13 +276,13 @@ function Productos({ token, usuarioActual }) {
           <tbody>
             {cargando && (
               <tr>
-                <td colSpan="8" className="tabla-mensaje">Cargando productos...</td>
+                <td colSpan="9" className="tabla-mensaje">Cargando productos...</td>
               </tr>
             )}
 
             {!cargando && productos.length === 0 && (
               <tr>
-                <td colSpan="8" className="tabla-mensaje">No se encontraron productos.</td>
+                <td colSpan="9" className="tabla-mensaje">No se encontraron productos.</td>
               </tr>
             )}
 
@@ -283,6 +298,7 @@ function Productos({ token, usuarioActual }) {
                     </td>
                     <td data-label="Nombre">{producto.nombre}</td>
                     <td data-label="Categoría">{producto.categoria_nombre ?? 'Sin categoría'}</td>
+                    <td data-label="Ubicación">{producto.ubicacion_nombre ?? 'Sin ubicación'}</td>
                     <td data-label="Unidad" className="sin-salto">{producto.unidad_medida ?? 'unidad'}</td>
                     <td data-label="Stock" className="sin-salto">
                       {formatearUnidades(stock)}
@@ -333,6 +349,7 @@ function Productos({ token, usuarioActual }) {
           token={token}
           producto={formulario.producto}
           categorias={categorias}
+          ubicaciones={ubicaciones}
           onGuardar={alGuardar}
           onCancelar={() => setFormulario(null)}
         />

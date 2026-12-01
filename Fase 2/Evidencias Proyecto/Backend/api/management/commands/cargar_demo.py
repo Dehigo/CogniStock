@@ -1,6 +1,9 @@
+from datetime import timedelta
+
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 
 from api import servicio_inventario
 from api.models import (
@@ -13,6 +16,7 @@ from api.models import (
     Proveedor,
     Rol,
     Stock,
+    Ubicacion,
     Usuario,
 )
 
@@ -25,6 +29,17 @@ USUARIOS = [
 ]
 
 CATEGORIAS = ["Herramientas", "Fijaciones", "Pinturas", "Seguridad"]
+
+# Dónde se guarda cada categoría en la bodega.
+UBICACIONES = {
+    "Herramientas": "Bodega 1 - Pasillo A - Estante 1",
+    "Fijaciones": "Bodega 1 - Pasillo A - Estante 2",
+    "Pinturas": "Bodega 1 - Pasillo B - Estante 1",
+    "Seguridad": "Bodega 2 - Estante 1",
+}
+
+# Días hasta el vencimiento de lo que llega. La pintura vence pronto para que aparezca el aviso.
+VENCIMIENTOS = {"PIN-01": 10, "GUA-01": 365}
 
 PROVEEDORES = [
     ("Ferretería Sur Ltda.", "76123456-0", "ventas@ferreteriasur.cl"),
@@ -91,11 +106,12 @@ class Command(BaseCommand):
         proveedores = {
             nombre: Proveedor.objects.create(nombre=nombre, rut=rut, email=email) for nombre, rut, email in PROVEEDORES
         }
+        ubicaciones = {categoria: Ubicacion.objects.create(nombre=nombre) for categoria, nombre in UBICACIONES.items()}
         productos = {}
         for codigo, nombre, categoria, precio, minimo in PRODUCTOS:
             productos[codigo] = Producto.objects.create(
                 codigo=codigo, codigo_qr=f"CS-{codigo}", nombre=nombre, categoria=categorias[categoria],
-                precio_referencia=precio, stock_minimo=minimo,
+                ubicacion=ubicaciones[categoria], precio_referencia=precio, stock_minimo=minimo,
             )
             Stock.objects.create(producto=productos[codigo], cantidad=0)
 
@@ -115,8 +131,16 @@ class Command(BaseCommand):
             if aprobar:
                 servicio_inventario.cambiar_estado_cotizacion(cotizacion, "APROBADA", encargado)
             if llegado:
-                detalles = [{"producto": productos[codigo].id, "cantidad": cantidad} for codigo, cantidad in llegado.items()]
+                detalles = [
+                    {"producto": productos[codigo].id, "cantidad": cantidad, "fecha_vencimiento": vence(codigo)}
+                    for codigo, cantidad in llegado.items()
+                ]
                 servicio_inventario.registrar_entrada(encargado, cotizacion.id, detalles, "Carga de demostración")
 
         for codigo, cantidad in SALIDAS:
             servicio_inventario.registrar_salida(vendedor, f"CS-{codigo}", cantidad, "Venta de mostrador")
+
+
+def vence(codigo):
+    dias = VENCIMIENTOS.get(codigo)
+    return str(timezone.localdate() + timedelta(days=dias)) if dias else None

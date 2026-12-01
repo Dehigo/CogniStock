@@ -80,7 +80,7 @@ class EntradaViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
     def get_queryset(self):
         entradas = Entrada.objects.select_related("cotizacion__proveedor", "usuario")
-        entradas = entradas.prefetch_related("detalles__producto").order_by("-fecha")
+        entradas = entradas.prefetch_related("detalles__producto", "detalles__lote").order_by("-fecha")
         cotizacion = self.request.query_params.get("cotizacion", "")
         if cotizacion.isdecimal():
             entradas = entradas.filter(cotizacion_id=cotizacion)

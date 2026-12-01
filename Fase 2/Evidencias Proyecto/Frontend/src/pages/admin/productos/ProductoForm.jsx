@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { buscarProductoExterno, crearProducto, editarProducto } from '../../../services/api';
 
-function ProductoForm({ token, producto, categorias, onGuardar, onCancelar }) {
+function ProductoForm({ token, producto, categorias, ubicaciones, onGuardar, onCancelar }) {
   const esNuevo = producto === null;
   const [codigo, setCodigo] = useState(producto?.codigo ?? '');
   const [codigoBarras, setCodigoBarras] = useState(producto?.codigo_qr ?? '');
   const [nombre, setNombre] = useState(producto?.nombre ?? '');
   const [descripcion, setDescripcion] = useState(producto?.descripcion ?? '');
   const [categoria, setCategoria] = useState(producto?.categoria ?? '');
+  const [ubicacion, setUbicacion] = useState(producto?.ubicacion ?? '');
   const [precio, setPrecio] = useState(producto?.precio_referencia ?? 0);
   const [stockMinimo, setStockMinimo] = useState(producto?.stock_minimo ?? 0);
   const [error, setError] = useState('');
@@ -40,6 +41,7 @@ function ProductoForm({ token, producto, categorias, onGuardar, onCancelar }) {
       nombre,
       descripcion,
       categoria: categoria === '' ? null : Number(categoria),
+      ubicacion: ubicacion === '' ? null : Number(ubicacion),
       precio_referencia: Number(precio),
       stock_minimo: Number(stockMinimo),
     };
@@ -80,6 +82,16 @@ function ProductoForm({ token, producto, categorias, onGuardar, onCancelar }) {
             </select>
           </div>
         </div>
+
+        <label htmlFor="ubicacion">Ubicación en bodega</label>
+        <select id="ubicacion" value={ubicacion} onChange={(e) => setUbicacion(e.target.value)}>
+          <option value="">Sin ubicación</option>
+          {ubicaciones.filter((u) => u.activo || u.id === producto?.ubicacion).map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.activo ? u.nombre : `${u.nombre} (inactiva)`}
+            </option>
+          ))}
+        </select>
 
         <label htmlFor="nombre">Nombre</label>
         <input id="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={150} required />

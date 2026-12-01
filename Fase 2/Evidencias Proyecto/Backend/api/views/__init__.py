@@ -1,8 +1,10 @@
 from api.views.auth import health_check, login, logout, usuario_actual
 from api.views.inventario import (
     CategoriaViewSet,
+    LoteViewSet,
     ProductoViewSet,
     ProveedorViewSet,
+    UbicacionViewSet,
     producto_por_qr,
     registrar_salida,
 )

@@ -5,11 +5,23 @@ function formatearFechaHora(fecha) {
   return new Date(fecha).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' });
 }
 
+function formatearFecha(fecha) {
+  return new Date(`${fecha}T00:00`).toLocaleDateString('es-CL');
+}
+
+// El vencimiento debe ser posterior a hoy (la fecha de llegada).
+function manana() {
+  const fecha = new Date();
+  fecha.setDate(fecha.getDate() + 1);
+  return fecha.toLocaleDateString('en-CA');
+}
+
 function Entradas({ token }) {
   const [cotizaciones, setCotizaciones] = useState([]);
   const [entradas, setEntradas] = useState([]);
   const [cotizacionId, setCotizacionId] = useState('');
   const [cantidades, setCantidades] = useState({});
+  const [vencimientos, setVencimientos] = useState({});
   const [observaciones, setObservaciones] = useState('');
   const [cargando, setCargando] = useState(true);
   const [enviando, setEnviando] = useState(false);
@@ -50,13 +62,18 @@ function Entradas({ token }) {
     const elegida = cotizaciones.find((c) => c.id === Number(id));
     // Por defecto se propone recibir todo lo que falta.
     setCantidades(Object.fromEntries((elegida?.detalles ?? []).map((d) => [d.producto, d.cantidad_pendiente])));
+    setVencimientos({});
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
     const detalles = Object.entries(cantidades)
       .filter(([, cantidad]) => Number(cantidad) > 0)
-      .map(([producto, cantidad]) => ({ producto: Number(producto), cantidad: Number(cantidad) }));
+      .map(([producto, cantidad]) => ({
+        producto: Number(producto),
+        cantidad: Number(cantidad),
+        fecha_vencimiento: vencimientos[producto] || null,
+      }));
 
     if (detalles.length === 0) {
       setError('Indica al menos una cantidad recibida.');
@@ -72,6 +89,7 @@ function Entradas({ token }) {
       setMensaje(`Entrada #${entrada.id} registrada: ${unidades} unidades sumadas al stock.`);
       setCotizacionId('');
       setCantidades({});
+      setVencimientos({});
       setObservaciones('');
       cargarDatos();
     } catch (err) {
@@ -122,6 +140,7 @@ function Entradas({ token }) {
                   <th>Recibido</th>
                   <th>Pendiente</th>
                   <th>Cantidad que llega</th>
+                  <th>Vence (opcional)</th>
                 </tr>
               </thead>
               <tbody>
@@ -141,6 +160,16 @@ function Entradas({ token }) {
                         onChange={(e) => setCantidades((actuales) => ({ ...actuales, [d.producto]: e.target.value }))}
                         disabled={d.cantidad_pendiente === 0}
                         aria-label={`Cantidad de ${d.producto_nombre}`}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="date"
+                        min={manana()}
+                        value={vencimientos[d.producto] ?? ''}
+                        onChange={(e) => setVencimientos((actuales) => ({ ...actuales, [d.producto]: e.target.value }))}
+                        disabled={d.cantidad_pendiente === 0}
+                        aria-label={`Vencimiento de ${d.producto_nombre}`}
                       />
                     </td>
                   </tr>
@@ -195,7 +224,11 @@ function Entradas({ token }) {
                   <td className="sin-salto">{formatearFechaHora(entrada.fecha)}</td>
                   <td className="sin-salto">{entrada.cotizacion_numero}</td>
                   <td>{entrada.proveedor_nombre}</td>
-                  <td>{entrada.detalles.map((d) => `${d.producto_nombre} × ${d.cantidad}`).join(', ')}</td>
+                  <td>
+                    {entrada.detalles
+                      .map((d) => `${d.producto_nombre} × ${d.cantidad}${d.fecha_vencimiento ? ` (vence ${formatearFecha(d.fecha_vencimiento)})` : ''}`)
+                      .join(', ')}
+                  </td>
                   <td>{entrada.usuario_nombre}</td>
                 </tr>
               ))}

@@ -68,7 +68,7 @@ class AgenteTests(TestCase):
         modelo = ModeloFalso([llamada("registrar_salida", {"codigo_qr": "QR-M", "cantidad": 2}),
                               AIMessage(content="No puedo hacer eso.")])
         self.preguntar(modelo, "Saca 2 martillos")
-        self.assertEqual(sorted(modelo.tools), ["buscar_productos", "productos_stock_bajo",
+        self.assertEqual(sorted(modelo.tools), ["buscar_productos", "lotes_por_vencer", "productos_stock_bajo",
                                                 "proponer_reposicion", "ultimos_movimientos"])
         ejecucion = EjecucionToolAgente.objects.get()
         self.assertFalse(ejecucion.permitido)

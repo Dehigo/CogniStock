@@ -132,7 +132,9 @@ function SalidasQR({ token }) {
         observaciones,
       });
 
-      setMensaje(`${respuesta.detail} Quedan ${formatearUnidades(respuesta.stock_restante ?? 0)} en stock.`);
+      setMensaje(
+        `${respuesta.detail} Quedan ${formatearUnidades(respuesta.stock_restante ?? 0)} en stock. ${respuesta.advertencia ?? ''}`,
+      );
       setCodigoQr('');
       setProducto(null);
       setCantidad(1);
@@ -213,8 +215,8 @@ function SalidasQR({ token }) {
               <div className="ayuda">{producto.codigo_qr}</div>
             </div>
             <div className="salidas-data-item">
-              <strong>Categoría</strong>
-              <div className="ayuda">{producto.categoria_nombre || 'Sin categoría'}</div>
+              <strong>Ubicación en bodega</strong>
+              <div className="ayuda">{producto.ubicacion_nombre || 'Sin ubicación'}</div>
             </div>
           </div>
 
