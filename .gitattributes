@@ -1,0 +1,2 @@
+# Los scripts de bash deben tener saltos de línea de Linux aunque se clone desde Windows (WSL).
+*.sh text eol=lf
