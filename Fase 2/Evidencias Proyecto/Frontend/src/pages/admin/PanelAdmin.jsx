@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import BotonTema from '../../components/BotonTema';
 import Agente from './agente/Agente';
 import AlertasStock from './alertas/AlertasStock';
 import Bitacora from './bitacora/Bitacora';
@@ -252,6 +253,7 @@ function PanelAdmin({ token, usuario, onLogout }) {
               <span className="insignia insignia-base">{usuario.rol}</span>
             </div>
           </div>
+          <BotonTema />
           <button className="boton boton-secundario" onClick={onLogout}>
             Salir
           </button>

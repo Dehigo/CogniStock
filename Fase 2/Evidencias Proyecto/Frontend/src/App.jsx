@@ -3,6 +3,7 @@ import PanelAdmin from './pages/admin/PanelAdmin';
 import { ROL_ADMINISTRADOR } from './pages/admin/secciones';
 import { cerrarSesion, obtenerUsuario } from './services/api';
 import Login from './pages/Login';
+import BotonTema from './components/BotonTema';
 import './styles/login.css';
 
 // La app de escritorio (NW.js) abre esta misma web con ?escritorio y es solo para administradores (D-12).
@@ -65,6 +66,7 @@ function App() {
   if (bloqueo) {
     return (
       <main className="contenedor">
+        <BotonTema />
         <section className="tarjeta">
           <h1>{bloqueo.titulo}</h1>
           <p className="subtitulo">{bloqueo.texto}</p>
@@ -78,13 +80,21 @@ function App() {
     return <PanelAdmin token={token} usuario={usuario} onLogout={handleLogout} />;
   }
 
+  if (!token) {
+    return (
+      <>
+        <BotonTema />
+        <Login onLogin={handleLogin} />
+      </>
+    );
+  }
+
   return (
     <main className="contenedor">
-      {!token && <Login onLogin={handleLogin} />}
+      <BotonTema />
+      {!usuario && !sinConexion && <p>Cargando...</p>}
 
-      {token && !usuario && !sinConexion && <p>Cargando...</p>}
-
-      {token && !usuario && sinConexion && (
+      {!usuario && sinConexion && (
         <section className="tarjeta">
           <h1>Sin conexión</h1>
           <p className="subtitulo">No se pudo conectar con el servidor.</p>

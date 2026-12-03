@@ -38,6 +38,41 @@
   background: var(--cs-background);
 }
 
+/* Modo noche: mismos nombres de variables, otros colores. Lo activa BotonTema con data-tema="oscuro". */
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+
+  --cs-primary: #3B82F6;
+  --cs-primary-hover: #2563EB;
+  --cs-primary-soft: #1A2742;
+  --cs-primary-border: #2F4A7A;
+
+  --cs-sidebar: #111827;
+  --cs-background: #0B1220;
+  --cs-surface: #111A2B;
+  --cs-border: #243045;
+
+  --cs-text-primary: #E5E7EB;
+  --cs-text-secondary: #9AA4B2;
+
+  --cs-success: #4ADE80;
+  --cs-danger: #F87171;
+  --cs-warning: #FBBF24;
+
+  /* Alias del panel (admin.css) */
+  --bg-surface: #111A2B;
+  --bg-surface-soft: #0F1726;
+  --bg-surface-elevated: #162036;
+  --bg-surface-strong: #162036;
+  --border-strong: #334155;
+  --text-muted: #8A94A6;
+  --text-high-contrast: #F9FAFB;
+  --success-soft: #0F2A1C;
+  --danger-soft: #2A1215;
+  --warning-soft: #2A2010;
+  --neutral-soft: #1C2536;
+}
+
 * {
   box-sizing: border-box;
 }

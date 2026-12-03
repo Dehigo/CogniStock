@@ -79,7 +79,7 @@
   padding: 12px 14px;
   border: 1px solid #fecaca;
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--bg-surface);
   color: var(--cs-text-primary);
   box-shadow: 0 10px 30px rgba(16, 24, 40, 0.14);
   animation: alerta-entra 0.3s ease, alerta-sale 0.28s ease 4.72s forwards;
@@ -188,7 +188,7 @@
   align-items: center;
   gap: 16px;
   padding: 12px 24px;
-  background: #ffffff;
+  background: var(--bg-surface);
   border-bottom: 1px solid var(--cs-border);
 }
 
@@ -221,7 +221,7 @@
   height: 40px;
   border: 1px solid var(--cs-border);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--bg-surface);
   color: var(--cs-text-primary);
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease;
@@ -584,7 +584,7 @@
   min-height: 40px;
   border-radius: 8px;
   border: 1px solid var(--border-strong);
-  background: #ffffff;
+  background: var(--bg-surface);
   color: var(--cs-text-primary);
   font: inherit;
   font-size: 0.92rem;
@@ -655,7 +655,7 @@ a.boton {
 }
 
 .boton-secundario {
-  background: #ffffff;
+  background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   color: var(--cs-text-primary);
 }
@@ -666,7 +666,7 @@ a.boton {
 }
 
 .boton-chip {
-  background: #ffffff;
+  background: var(--bg-surface);
   color: var(--cs-text-primary);
   border: 1px solid var(--cs-border);
 }
@@ -1203,6 +1203,7 @@ p.ayuda + .filtros,
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  margin-bottom: 12px;
 }
 
 .agente-turno {
@@ -1349,7 +1350,7 @@ p.ayuda + .filtros,
     margin: 0;
     padding: 6px 12px;
     border: 1px solid var(--cs-border);
-    background: #ffffff;
+    background: var(--bg-surface);
   }
 }
 

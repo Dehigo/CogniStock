@@ -2,6 +2,10 @@ import { createRoot } from 'react-dom/client'
 import './styles/index.css'
 import App from './App.jsx'
 import AlertaAnimada, { mostrarAlerta } from './components/AlertaAnimada.jsx'
+import { aplicarTema, temaGuardado } from './tema.js'
+
+// Aplica el tema guardado (claro u oscuro) antes de mostrar la app.
+aplicarTema(temaGuardado())
 
 window.addEventListener('invalid', (evento) => {
   const campo = evento.target;

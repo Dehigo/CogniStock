@@ -142,9 +142,9 @@
   min-height: 44px;
   margin-bottom: 16px;
   padding: 10px 12px;
-  border: 1px solid #d0d5dd;
+  border: 1px solid var(--cs-border);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--cs-surface);
   color: var(--cs-text-primary);
   font: inherit;
   font-size: 1rem;
@@ -188,6 +188,72 @@
   background: #fef2f2;
   color: var(--cs-danger);
   font-size: 0.9rem;
+}
+
+/* ---------- Avisos a pantalla completa (sin acceso, cargando, sin conexión) ---------- */
+.contenedor {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--cs-background);
+  font-family: Inter, 'Segoe UI', system-ui, sans-serif;
+  color: var(--cs-text-secondary);
+}
+
+.tarjeta {
+  width: min(440px, 100%);
+  padding: 32px;
+  border: 1px solid var(--cs-border);
+  border-radius: 14px;
+  background: var(--cs-surface);
+  text-align: center;
+}
+
+.tarjeta h1 {
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--cs-text-primary);
+}
+
+.tarjeta .subtitulo {
+  margin: 0 0 24px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.tarjeta button {
+  width: 100%;
+  min-height: 44px;
+  border: none;
+  border-radius: 8px;
+  background: var(--cs-primary);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tarjeta button:hover {
+  background: var(--cs-primary-hover);
+}
+
+/* ---------- Botón de modo noche fuera del panel: esquina superior derecha ---------- */
+#root > .boton-tema,
+.contenedor > .boton-tema {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 10;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--cs-border);
+  border-radius: 10px;
+  background: var(--cs-surface);
+  font-size: 1.1rem;
+  cursor: pointer;
 }
 
 /* ---------- Tablet y celular: solo el formulario ---------- */
