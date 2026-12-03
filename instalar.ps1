@@ -104,7 +104,7 @@ $Python = Join-Path $Backend 'venv\Scripts\python.exe'
 & $Python -m pip install -q --upgrade pip
 Correr 'instalar dependencias de Python' { & $Python -m pip install -q -r requirements.txt }
 Correr 'migrar la base de datos' { & $Python manage.py migrate -v 0 }
-Correr 'cargar los datos de demostración' { & $Python manage.py cargar_demo }
+Correr 'cargar los datos de demostración' { & $Python manage.py cargar_demo_grande }
 
 # 6. Frontend
 Paso 'Instalando el frontend'

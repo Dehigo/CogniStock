@@ -73,7 +73,7 @@ paso "Instalando el backend"
 venv/bin/pip install -q --upgrade pip
 venv/bin/pip install -q -r requirements.txt
 venv/bin/python manage.py migrate -v 0
-venv/bin/python manage.py cargar_demo
+venv/bin/python manage.py cargar_demo_grande
 
 # 6. Frontend
 paso "Instalando el frontend"
