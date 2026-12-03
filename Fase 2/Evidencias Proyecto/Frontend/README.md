@@ -18,7 +18,7 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-No hace falta un archivo `.env`: Vite reenvía las llamadas a `/api` hacia `http://localhost:8000` (proxy en `vite.config.js`).
+El repositorio ya trae un `.env` que apunta a la API en `http://127.0.0.1:8000/api`. Sin esa línea, Vite reenvía las llamadas a `/api` hacia `http://localhost:8000` (proxy en `vite.config.js`).
 
 ### Variables opcionales (`.env`)
 
@@ -29,7 +29,7 @@ Ver `.env.example`.
 | `VITE_API_URL` | `/api` (usa el proxy) | Dirección de la API. Cámbiala solo si el backend está en otro servidor |
 | `VITE_ADMIN_SOLO_ESCRITORIO` | `true` | Con `false`, el administrador también puede entrar desde la web |
 
-> Para usar el celular (abajo), deja `VITE_API_URL` sin definir: si apunta a `127.0.0.1`, el celular buscaría la API en sí mismo.
+> **Para usar el celular** (abajo), comenta la línea `VITE_API_URL` del `.env` (ponle `#` al inicio) y reinicia `npm run dev`: si apunta a `127.0.0.1`, el celular buscaría la API en sí mismo.
 
 ## Usar el celular para escanear QR
 

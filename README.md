@@ -103,22 +103,18 @@ Fase 2/
 └── Evidencias Proyecto/       documentos 01–11 y el código del sistema
     ├── Backend/               Django + DRF (API, reglas de negocio, agente IA)
     ├── Frontend/              React + Vite (web y modo celular)
-    └── Desktop/               NW.js (escritorio del administrador)
+    ├── Desktop/               NW.js (escritorio del administrador)
+    └── Manuales, plan de pruebas y retrospectiva (PDF)
 Fase 3/
 ├── Evidencias Individuales/   diarios de reflexión de la fase 3
-└── Evidencias Grupales/       informe técnico final, manuales, plan de pruebas,
-                               retrospectiva y presentación
+└── Evidencias Grupales/       informe técnico final, presentación y video de la demo
 ```
 
 ## Documentación principal
 
-- **Entrega final** (`Fase 3/Evidencias Grupales/`):
-  - Informe Técnico Final
-  - Manual de instalación
-  - Manual de usuario
-  - Plan de pruebas
-  - Retrospectiva
-  - Presentación: `Cognistock_v3.pptx`
+- **Entrega final**:
+  - `Fase 3/Evidencias Grupales/`: Informe Técnico Final, presentación (`Cognistock.pptx`) y video de la demo (`Demo.mp4`)
+  - `Fase 2/Evidencias Proyecto/`: Manual de instalación, Manual de usuario, Plan de pruebas y Retrospectiva (PDF)
 - **Diseño** (`Fase 2/Evidencias Proyecto/`):
   - Requisitos: `02`
   - Diseño de la solución: `03`
