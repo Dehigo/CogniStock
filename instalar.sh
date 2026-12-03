@@ -55,6 +55,8 @@ if [ ! -f .env ]; then
       -e "s|^DB_USER=.*|DB_USER=cognistock_admin|" \
       -e "s|^DB_PASSWORD=.*|DB_PASSWORD=password|" \
       -e "s|^GROQ_API_KEY=.*|GROQ_API_KEY=$GROQ|" .env.example > .env
+  # Si el PC ya tiene un PostgreSQL propio en 5432, la base de CogniStock usa 5433.
+  if ss -ltn 2>/dev/null | grep -q ':5432 '; then sed -i "s|^DB_PORT=.*|DB_PORT=5433|" .env; fi
 fi
 
 # 4. Base de datos

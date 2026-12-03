@@ -81,6 +81,10 @@ if (-not (Test-Path '.env')) {
        -replace '^GROQ_API_KEY=.*', "GROQ_API_KEY=$groq"
   }
   # Sin BOM: Django no leería bien la primera línea.
+  # Si el PC ya tiene un PostgreSQL propio en 5432, la base de CogniStock usa 5433.
+  if (Get-NetTCPConnection -LocalPort 5432 -State Listen -ErrorAction SilentlyContinue) {
+    $lineas = $lineas -replace '^DB_PORT=.*', 'DB_PORT=5433'
+  }
   [IO.File]::WriteAllLines((Join-Path $Backend '.env'), $lineas, (New-Object Text.UTF8Encoding $false))
 }
 
