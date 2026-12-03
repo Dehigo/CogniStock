@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { obtenerResumen } from '../../../services/api';
+import IndicadoresNegocio from './IndicadoresNegocio';
 
 function Icono({ children }) {
   return (
@@ -156,6 +157,8 @@ function Inicio({ token, usuarioActual }) {
               </tbody>
             </table>
           </div>
+
+          <IndicadoresNegocio token={token} />
         </>
       )}
     </section>

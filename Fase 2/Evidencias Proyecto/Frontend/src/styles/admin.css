@@ -1443,3 +1443,46 @@ p.ayuda + .filtros,
     padding: 12px;
   }
 }
+/* ===== Indicadores del negocio (Inicio) ===== */
+.negocio { --serie-1: #257de0; --serie-2: #f47230; margin-top: 28px; }
+:root[data-tema='oscuro'] .negocio { --serie-1: #338ced; --serie-2: #e76624; }
+.negocio-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.negocio-periodos { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--bg-surface-soft); border: 1px solid var(--cs-border); }
+.negocio-periodos button { border: 0; background: transparent; color: var(--text-secondary); padding: 6px 14px; border-radius: 999px; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.negocio-periodos button.activo { background: var(--cs-primary); color: #fff; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 14px 0 18px; }
+.kpi { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 14px; background: var(--bg-surface); border: 1px solid var(--cs-border); }
+.kpi-destacado { background: linear-gradient(135deg, #1d4ed8, #2563eb 55%, #3b82f6); border-color: transparent; color: #fff; }
+.kpi-titulo { font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); }
+.kpi-valor { font-size: 1.9rem; line-height: 1.1; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.kpi-variacion { font-size: 0.8rem; color: var(--text-muted); }
+.kpi-destacado .kpi-titulo, .kpi-destacado .kpi-valor, .kpi-destacado .kpi-variacion { color: #fff; }
+.kpi-sube, .kpi-baja { font-weight: 700; padding: 1px 6px; border-radius: 6px; }
+.kpi-sube { color: var(--cs-success); background: var(--success-soft, #dcfce7); }
+.kpi-baja { color: var(--cs-danger); background: var(--danger-soft, #fee2e2); }
+.kpi-destacado .kpi-sube, .kpi-destacado .kpi-baja { color: #fff; background: rgba(255, 255, 255, 0.2); }
+
+.negocio-graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.negocio-panel { padding: 18px; border-radius: 14px; background: var(--bg-surface); border: 1px solid var(--cs-border); }
+.negocio-panel h4 { margin: 0 0 2px; color: var(--text-primary); }
+.negocio-panel .ayuda { margin: 0 0 12px; font-size: 0.82rem; }
+
+.grafico-barras { display: flex; gap: 10px; height: 190px; }
+.grafico-mes { flex: 1; display: flex; flex-direction: column; height: 100%; }
+.grafico-grupo { flex: 1; display: flex; align-items: flex-end; justify-content: center; gap: 2px; border-bottom: 1px solid var(--cs-border); }
+.grafico-barra { position: relative; flex: 1; max-width: 34px; min-height: 2px; border-radius: 4px 4px 0 0; transition: opacity 0.15s; }
+.grafico-barras:hover .grafico-barra { opacity: 0.55; }
+.grafico-barras .grafico-barra:hover { opacity: 1; }
+.grafico-barra:hover::after { content: attr(data-valor); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; background: var(--text-high-contrast); color: var(--bg-surface); z-index: 2; }
+.grafico-etiqueta { text-align: center; font-size: 0.75rem; color: var(--text-muted); padding-top: 6px; }
+.grafico-mes:last-child .grafico-etiqueta { font-weight: 700; color: var(--text-primary); }
+.grafico-leyenda { display: flex; gap: 16px; margin-top: 10px; font-size: 0.8rem; color: var(--text-secondary); }
+.grafico-leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: -1px; }
+.serie-1 { background: var(--serie-1); }
+.serie-2 { background: var(--serie-2); }
+
+.cobertura { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+.cobertura-urgente { color: var(--cs-danger); background: var(--danger-soft, #fee2e2); }
+.cobertura-pronto { color: var(--cs-warning); background: var(--warning-soft, #fef3c7); }
+.cobertura-ok { color: var(--cs-success); background: var(--success-soft, #dcfce7); }

@@ -1,20 +1,26 @@
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.db.models import Max
 from django.utils import timezone
 
 from api import servicio_inventario
 from api.models import (
+    AlertaStock,
     CategoriaProducto,
     Cotizacion,
     DetalleCotizacion,
+    Entrada,
     HistorialEstadoCotizacion,
+    Lote,
     Moneda,
+    Movimiento,
     Producto,
     Proveedor,
     Rol,
+    Salida,
     Stock,
     Ubicacion,
     Usuario,
@@ -71,6 +77,16 @@ COTIZACIONES = [
      {}, False),  # queda REGISTRADA, para aprobar en vivo
 ]
 
+# Historia para los indicadores del negocio: cada mes llega una compra y se vende todo lo que llegó.
+# Unidades base por producto; cada mes se multiplican por su factor, para que se vea el crecimiento.
+HISTORIA = {"MAR-01": 6, "DES-01": 3, "TAL-01": 2, "CLA-01": 30, "TOR-01": 20,
+            "TAR-01": 15, "PIN-01": 5, "BRO-01": 10, "GUA-01": 8, "LEN-01": 6}
+CRECIMIENTO = [1.0, 1.2, 1.4, 1.7, 2.0]  # del mes más antiguo (hace 5 meses) al mes pasado
+
+# Lo que se crea en la historia y el campo de fecha que se mueve al pasado.
+CAMPOS_FECHA = [(Cotizacion, "creado_en"), (HistorialEstadoCotizacion, "fecha"), (Entrada, "fecha"), (Lote, "fecha_llegada"),
+                (Salida, "fecha"), (Movimiento, "fecha"), (AlertaStock, "creada_en")]
+
 # Salidas del vendedor. Los clavos quedan bajo el mínimo para que aparezca una alerta.
 SALIDAS = [("MAR-01", 4), ("CLA-01", 85), ("TOR-01", 10), ("BRO-01", 5), ("GUA-01", 3)]
 
@@ -118,6 +134,7 @@ class Command(BaseCommand):
         # El stock se mueve con el servicio central, igual que desde la web: así quedan movimientos y alertas.
         registrada = servicio_inventario.estado_cotizacion("REGISTRADA")
         clp = Moneda.objects.get(codigo="CLP")
+        self.cargar_historia(encargado, vendedor, productos, proveedores["Ferretería Sur Ltda."], clp, registrada)
         for numero, proveedor, cotizado, llegado, aprobar in COTIZACIONES:
             cotizacion = Cotizacion.objects.create(
                 numero=numero, proveedor=proveedores[proveedor], moneda=clp, estado=registrada, creado_por=encargado
@@ -139,6 +156,51 @@ class Command(BaseCommand):
 
         for codigo, cantidad in SALIDAS:
             servicio_inventario.registrar_salida(vendedor, f"CS-{codigo}", cantidad, "Venta de mostrador")
+
+
+    def cargar_historia(self, encargado, vendedor, productos, proveedor, moneda, registrada):
+        """Cinco meses de compras y ventas por el servicio central; después solo se cambia su fecha al pasado."""
+        hoy = timezone.localdate()
+        for i, factor in enumerate(CRECIMIENTO):
+            anio, mes = divmod(hoy.year * 12 + hoy.month - 1 - (len(CRECIMIENTO) - i), 12)
+            inicio_mes = hoy.replace(year=anio, month=mes + 1, day=1)
+            cantidades = {codigo: round(base * factor) for codigo, base in HISTORIA.items()}
+
+            # La compra del mes, el día 5: cotización, aprobación y entrada completa (queda RECIBIDA).
+            antes = ultimos_ids()
+            cotizacion = Cotizacion.objects.create(
+                numero=f"HIS-{inicio_mes:%Y-%m}", proveedor=proveedor, moneda=moneda, estado=registrada,
+                creado_por=encargado, fecha=inicio_mes.replace(day=5),
+            )
+            for codigo, cantidad in cantidades.items():
+                DetalleCotizacion.objects.create(cotizacion=cotizacion, producto=productos[codigo], cantidad=cantidad,
+                                                 precio_unitario=productos[codigo].precio_referencia * 9 // 10)
+            HistorialEstadoCotizacion.objects.create(cotizacion=cotizacion, estado_nuevo=registrada, usuario=encargado)
+            servicio_inventario.cambiar_estado_cotizacion(cotizacion, "APROBADA", encargado)
+            detalles = [{"producto": productos[codigo].id, "cantidad": cantidad} for codigo, cantidad in cantidades.items()]
+            servicio_inventario.registrar_entrada(encargado, cotizacion.id, detalles, "Compra mensual")
+            mover_al_pasado(antes, inicio_mes.replace(day=5))
+
+            # Se vende todo lo que llegó, en tres tandas (días 8, 16 y 24), así el stock actual no cambia.
+            for tanda, dia in enumerate((8, 16, 24)):
+                antes = ultimos_ids()
+                for codigo, cantidad in cantidades.items():
+                    parte = cantidad // 3 if tanda < 2 else cantidad - 2 * (cantidad // 3)
+                    if parte > 0:
+                        servicio_inventario.registrar_salida(vendedor, f"CS-{codigo}", parte, "Venta de mostrador")
+                mover_al_pasado(antes, inicio_mes.replace(day=dia))
+
+
+def ultimos_ids():
+    return {modelo: modelo.objects.aggregate(ultimo=Max("id"))["ultimo"] or 0 for modelo, _ in CAMPOS_FECHA}
+
+
+def mover_al_pasado(antes, dia):
+    """Cambia la fecha de todo lo creado después de 'antes' al día indicado, a las 11:00."""
+    momento = timezone.make_aware(datetime.combine(dia, time(11, 0)))
+    for modelo, campo in CAMPOS_FECHA:
+        valor = dia if campo == "fecha_llegada" else momento
+        modelo.objects.filter(id__gt=antes[modelo]).update(**{campo: valor})
 
 
 def vence(codigo):

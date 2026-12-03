@@ -243,6 +243,10 @@ export function obtenerResumen(token) {
   return pedir('/resumen/', { token });
 }
 
+export function obtenerIndicadoresNegocio(token) {
+  return pedir('/resumen/negocio/', { token });
+}
+
 export function buscarProductoExterno(token, codigoBarras) {
   return pedir(`/integraciones/producto/?${armarFiltros({ codigo_barras: codigoBarras })}`, { token });
 }

@@ -29,6 +29,7 @@ urlpatterns = [
     path("salidas/", views.registrar_salida, name="registrar-salida"),
     path("agente/consultar/", views.consultar_agente, name="consultar-agente"),
     path("resumen/", views.resumen, name="resumen"),
+    path("resumen/negocio/", views.indicadores_negocio, name="indicadores-negocio"),
     path("integraciones/tipo-cambio/", views.tipo_de_cambio, name="tipo-cambio"),
     path("integraciones/feriados/", views.feriados, name="feriados"),
     path("integraciones/producto/", views.buscar_producto, name="buscar-producto"),
