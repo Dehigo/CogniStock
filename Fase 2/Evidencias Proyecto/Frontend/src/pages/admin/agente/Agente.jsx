@@ -7,6 +7,8 @@ const SUGERENCIAS = [
   '¿Cuáles fueron los últimos movimientos?',
   '¿Conviene reponer algún producto?',
 ];
+// Solo para administrador y encargado: el usuario operativo no ve montos del negocio.
+const SUGERENCIA_NEGOCIO = '¿Cómo va el negocio este mes?';
 
 function Agente({ token, usuarioActual }) {
   const puedeRevisar = [ROL_ADMINISTRADOR, ROL_ENCARGADO].includes(usuarioActual.rol);
@@ -87,7 +89,7 @@ function Agente({ token, usuarioActual }) {
 
       {/* Las preguntas sugeridas quedan siempre visibles, también después de chatear. */}
       <div className="agente-sugerencias">
-        {SUGERENCIAS.map((sugerencia) => (
+        {(puedeRevisar ? [...SUGERENCIAS, SUGERENCIA_NEGOCIO] : SUGERENCIAS).map((sugerencia) => (
           <button
             key={sugerencia}
             type="button"

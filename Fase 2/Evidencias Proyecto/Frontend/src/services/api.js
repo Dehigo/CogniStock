@@ -247,6 +247,10 @@ export function obtenerIndicadoresNegocio(token) {
   return pedir('/resumen/negocio/', { token });
 }
 
+export function crearRecomendacion(token, datos) {
+  return pedir('/recomendaciones/', { method: 'POST', token, body: JSON.stringify(datos) });
+}
+
 export function buscarProductoExterno(token, codigoBarras) {
   return pedir(`/integraciones/producto/?${armarFiltros({ codigo_barras: codigoBarras })}`, { token });
 }

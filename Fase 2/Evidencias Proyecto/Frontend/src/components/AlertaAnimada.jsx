@@ -1,24 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-
-let publicarAlerta;
-
-export function mostrarAlerta(mensaje, tipo = 'error') {
-  if (publicarAlerta) publicarAlerta({ mensaje, tipo, clave: Date.now() });
-}
+import { escucharAlertas } from './alertas';
 
 export default function AlertaAnimada() {
   const [alerta, setAlerta] = useState(null);
   const temporizador = useRef(null);
 
   useEffect(() => {
-    publicarAlerta = (nuevaAlerta) => {
+    escucharAlertas((nuevaAlerta) => {
       setAlerta(nuevaAlerta);
       window.clearTimeout(temporizador.current);
       temporizador.current = window.setTimeout(() => setAlerta(null), 5200);
-    };
+    });
 
     return () => {
-      publicarAlerta = null;
+      escucharAlertas(null);
       window.clearTimeout(temporizador.current);
     };
   }, []);

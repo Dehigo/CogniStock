@@ -64,3 +64,6 @@ class CargarDemoTests(TestCase):
 
     def test_indicadores_requieren_sesion(self):
         self.assertEqual(self.client.get("/api/resumen/negocio/").status_code, 401)
+        call_command("cargar_demo", verbosity=0)
+        self.client.force_authenticate(Usuario.objects.get(email="vendedor@cognistock.cl"))
+        self.assertEqual(self.client.get("/api/resumen/negocio/").status_code, 403)  # propuesta RB-P14

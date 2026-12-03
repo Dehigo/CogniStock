@@ -14,31 +14,28 @@ function formatearUnidades(cantidad) {
   return `${formatearNumero(cantidad)} ${cantidad === 1 ? 'unidad' : 'unidades'}`;
 }
 
+// Código QR que viene en la URL (#salidas?codigo_qr=...), cuando el celular abre el QR del computador.
+function qrDeLaUrl() {
+  const hash = window.location.hash.slice(1);
+  if (!hash.startsWith('salidas')) return '';
+  return new URLSearchParams(hash.split('?')[1] || '').get('codigo_qr')?.trim() || '';
+}
+
 function SalidasQR({ token }) {
-  const [codigoQr, setCodigoQr] = useState('');
+  const [qrInicial] = useState(qrDeLaUrl);
+  const [codigoQr, setCodigoQr] = useState(qrInicial);
   const [producto, setProducto] = useState(null);
   const [cantidad, setCantidad] = useState(1);
   const [observaciones, setObservaciones] = useState('');
-  const [cargando, setCargando] = useState(false);
+  const [cargando, setCargando] = useState(Boolean(qrInicial));
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
   const [mensaje, setMensaje] = useState('');
   const [mostrarCamara, setMostrarCamara] = useState(false);
 
   useEffect(() => {
-    const hash = window.location.hash.slice(1);
-    if (!hash.startsWith('salidas')) return;
-
-    const params = new URLSearchParams(hash.split('?')[1] || '');
-    const qrDesdeUrl = params.get('codigo_qr')?.trim();
-    if (!qrDesdeUrl) return;
-
-    setCodigoQr(qrDesdeUrl);
-    setCargando(true);
-    setError('');
-    setMensaje('');
-
-    buscarProductoPorQr(token, qrDesdeUrl)
+    if (!qrInicial) return;
+    buscarProductoPorQr(token, qrInicial)
       .then((datos) => {
         setProducto(datos);
         setCantidad(1);
@@ -50,7 +47,7 @@ function SalidasQR({ token }) {
         setError(err.message);
       })
       .finally(() => setCargando(false));
-  }, [token]);
+  }, [token, qrInicial]);
 
   async function buscarProducto(event) {
     if (event) event.preventDefault();

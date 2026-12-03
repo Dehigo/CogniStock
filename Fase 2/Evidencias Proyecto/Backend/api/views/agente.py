@@ -7,7 +7,7 @@ from rest_framework.throttling import UserRateThrottle
 
 from api import agente
 from api.bitacora import registrar_en_bitacora
-from api.models import RecomendacionReposicion
+from api.models import Producto, RecomendacionReposicion
 from api.permissions import PuedeGestionarInventario
 
 LARGO_MAXIMO_PREGUNTA = 500
@@ -84,6 +84,24 @@ class RecomendacionViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
         if estado in RecomendacionReposicion.Estado.values:
             recomendaciones = recomendaciones.filter(estado=estado)
         return recomendaciones[:200]
+
+    def create(self, request):
+        """Propuesta creada por una persona desde el dashboard (un más vendido con poca cobertura).
+        Igual que las del agente: no compra ni cambia stock, queda PROPUESTA hasta que alguien la acepte."""
+        producto = Producto.objects.filter(codigo=request.data.get("producto_codigo"), activo=True).first()
+        if producto is None:
+            return Response({"detail": "No existe un producto activo con ese código."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            cantidad = int(request.data.get("cantidad_sugerida"))
+        except (TypeError, ValueError):
+            cantidad = 0
+        if cantidad <= 0:
+            return Response({"detail": "La cantidad sugerida debe ser mayor que 0."}, status=status.HTTP_400_BAD_REQUEST)
+
+        justificacion = str(request.data.get("justificacion") or "").strip() or "Propuesta desde el dashboard."
+        recomendacion = agente.guardar_propuesta(producto.id, cantidad, justificacion[:500])
+        registrar_en_bitacora(request, "RECOMENDACION_CREADA", request.user, "recomendaciones", recomendacion.id)
+        return Response(self.get_serializer(recomendacion).data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["post"])
     def revisar(self, request, pk=None):

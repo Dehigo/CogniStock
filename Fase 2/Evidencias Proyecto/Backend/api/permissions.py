@@ -32,3 +32,16 @@ class PuedeRegistrarSalidas(BasePermission):
         usuario = request.user
         roles = (Rol.ADMINISTRADOR, Rol.ENCARGADO, Rol.OPERATIVO)
         return bool(usuario and usuario.is_authenticated and usuario.rol.nombre in roles)
+
+
+def gestiona_inventario(usuario):
+    return bool(usuario and usuario.is_authenticated and usuario.rol.nombre in (Rol.ADMINISTRADOR, Rol.ENCARGADO))
+
+
+class GestionaInventario(BasePermission):
+    """Solo administrador o encargado, también para leer. Se usa en datos con montos del negocio (propuesta RB-P14)."""
+
+    message = "Solo el administrador o el encargado de inventario pueden ver esta información."
+
+    def has_permission(self, request, view):
+        return gestiona_inventario(request.user)

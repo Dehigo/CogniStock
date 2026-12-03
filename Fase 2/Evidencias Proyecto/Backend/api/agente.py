@@ -22,6 +22,8 @@ from api.models import (
     Producto,
     RecomendacionReposicion,
 )
+from api.indicadores import calcular_indicadores
+from api.permissions import gestiona_inventario
 from api.servicio_inventario import limite_aviso_vencimiento
 
 MAX_PASOS = 8  # máximo de idas y vueltas con el modelo por pregunta
@@ -32,7 +34,8 @@ Escribe en texto plano, sin Markdown ni tablas: usa frases cortas o líneas que 
 Usa siempre las herramientas para obtener datos; nunca inventes productos, cantidades ni fechas.
 No puedes registrar entradas, salidas ni cambiar stock. Si te lo piden, explica que debe hacerlo una persona
 desde la pantalla correspondiente. Si conviene reponer un producto, usa proponer_reposicion: la propuesta
-queda pendiente hasta que un encargado la acepte."""
+queda pendiente hasta que un encargado la acepte. Para preguntas sobre cómo va el negocio (inversión, ventas,
+meses anteriores, qué se vende más, qué está detenido) usa indicadores_negocio y da los montos en pesos."""
 
 
 class AgenteNoDisponible(Exception):
@@ -114,10 +117,28 @@ def proponer_reposicion(codigo_producto: str, cantidad: int, justificacion: str)
     return {"producto_id": producto.id, "producto": producto.nombre, "cantidad": int(cantidad), "justificacion": justificacion}
 
 
+@tool
+def indicadores_negocio() -> dict:
+    """Cómo va el negocio: inversión en compras (pesos) y unidades vendidas de hoy, 7 y 30 días comparadas con el
+    período anterior (variacion en %), los últimos 6 meses, valor del inventario, los más vendidos con sus días de
+    cobertura (para cuántos días alcanza el stock) y el stock sin ventas en 30 días."""
+    return calcular_indicadores()
+
+
 TOOLS = {
     t.name: t
-    for t in (buscar_productos, productos_stock_bajo, ultimos_movimientos, lotes_por_vencer, proponer_reposicion)
+    for t in (
+        buscar_productos, productos_stock_bajo, ultimos_movimientos, lotes_por_vencer, proponer_reposicion, indicadores_negocio
+    )
 }
+SOLO_GESTION = {"indicadores_negocio"}  # tienen montos: solo administrador o encargado
+
+
+def tools_permitidas(usuario):
+    """Las tools que puede usar el agente para este usuario. El usuario operativo no ve montos del negocio."""
+    if gestiona_inventario(usuario):
+        return TOOLS
+    return {nombre: t for nombre, t in TOOLS.items() if nombre not in SOLO_GESTION}
 
 
 def crear_modelo():
@@ -150,9 +171,19 @@ def _invocar(modelo, mensajes, usuario):
     return respuesta
 
 
-def _ejecutar_tool(conversacion, llamada):
+def guardar_propuesta(producto_id, cantidad, justificacion, conversacion=None):
+    """Crea una propuesta de reposición PROPUESTA. Si el producto ya tiene una pendiente, devuelve esa (no duplica)."""
+    pendiente = RecomendacionReposicion.objects.filter(
+        producto_id=producto_id, estado=RecomendacionReposicion.Estado.PROPUESTA
+    ).first()
+    return pendiente or RecomendacionReposicion.objects.create(
+        producto_id=producto_id, cantidad_sugerida=cantidad, justificacion=justificacion, conversacion=conversacion
+    )
+
+
+def _ejecutar_tool(conversacion, llamada, permitidas=TOOLS):
     nombre, argumentos = llamada["name"], llamada.get("args") or {}
-    if nombre not in TOOLS:  # el modelo pidió algo fuera de la lista: se rechaza y queda registrado (CA-06)
+    if nombre not in permitidas:  # el modelo pidió algo fuera de la lista: se rechaza y queda registrado (CA-06)
         EjecucionToolAgente.objects.create(
             conversacion=conversacion, tool=nombre[:80], parametros=argumentos, permitido=False, motivo_rechazo="Tool no permitida."
         )
@@ -164,17 +195,9 @@ def _ejecutar_tool(conversacion, llamada):
         resultado = {"error": f"No se pudo ejecutar {nombre}: {error}"}
 
     if nombre == "proponer_reposicion" and "error" not in resultado:
-        # Si el producto ya tiene una propuesta pendiente, se usa esa en vez de crear un duplicado.
-        recomendacion = RecomendacionReposicion.objects.filter(
-            producto_id=resultado["producto_id"], estado=RecomendacionReposicion.Estado.PROPUESTA
-        ).first()
-        if recomendacion is None:
-            recomendacion = RecomendacionReposicion.objects.create(
-                producto_id=resultado["producto_id"],
-                cantidad_sugerida=resultado["cantidad"],
-                justificacion=resultado["justificacion"] or "Propuesta del agente.",
-                conversacion=conversacion,
-            )
+        recomendacion = guardar_propuesta(
+            resultado["producto_id"], resultado["cantidad"], resultado["justificacion"] or "Propuesta del agente.", conversacion
+        )
         resultado = {**resultado, "recomendacion_id": recomendacion.id, "estado": "PROPUESTA"}
 
     EjecucionToolAgente.objects.create(
@@ -187,7 +210,8 @@ def consultar(usuario, pregunta, modelo=None):
     """Responde una pregunta usando solo las tools permitidas. Devuelve la ConversacionAgente guardada."""
     modelo = modelo or crear_modelo()
     conversacion = ConversacionAgente.objects.create(usuario=usuario, pregunta=pregunta, modelo=modelo.model_name)
-    con_tools = modelo.bind_tools(list(TOOLS.values()))
+    permitidas = tools_permitidas(usuario)
+    con_tools = modelo.bind_tools(list(permitidas.values()))
     mensajes = [SystemMessage(INSTRUCCIONES), HumanMessage(pregunta)]
     tokens = 0
 
@@ -200,7 +224,7 @@ def consultar(usuario, pregunta, modelo=None):
             conversacion.respuesta = respuesta.content
             break
         for llamada in respuesta.tool_calls:
-            resultado = _ejecutar_tool(conversacion, llamada)
+            resultado = _ejecutar_tool(conversacion, llamada, permitidas)
             mensajes.append(ToolMessage(content=str(resultado), tool_call_id=llamada["id"]))
     else:
         # Se acabaron las vueltas: una última llamada sin herramientas para que responda con lo que ya sabe.

@@ -68,8 +68,8 @@ class AgenteTests(TestCase):
         modelo = ModeloFalso([llamada("registrar_salida", {"codigo_qr": "QR-M", "cantidad": 2}),
                               AIMessage(content="No puedo hacer eso.")])
         self.preguntar(modelo, "Saca 2 martillos")
-        self.assertEqual(sorted(modelo.tools), ["buscar_productos", "lotes_por_vencer", "productos_stock_bajo",
-                                                "proponer_reposicion", "ultimos_movimientos"])
+        self.assertEqual(sorted(modelo.tools), ["buscar_productos", "indicadores_negocio", "lotes_por_vencer",
+                                                "productos_stock_bajo", "proponer_reposicion", "ultimos_movimientos"])
         ejecucion = EjecucionToolAgente.objects.get()
         self.assertFalse(ejecucion.permitido)
         self.assertEqual(Stock.objects.get(producto=self.martillo).cantidad, 2)
@@ -137,3 +137,31 @@ class AgenteTests(TestCase):
         self.client.force_authenticate(self.operativo)
         r = self.preguntar(ModeloFalso([AIMessage(content="Hola")]), "hola")
         self.assertEqual(r.status_code, 200)
+
+    def test_indicadores_del_negocio(self):
+        modelo = ModeloFalso([llamada("indicadores_negocio", {}), AIMessage(content="Este mes invertiste $0.")])
+        r = self.preguntar(modelo, "¿Cómo va el negocio este mes?")
+        self.assertEqual(r.data["herramientas"], [{"tool": "indicadores_negocio", "permitido": True}])
+        resultado = EjecucionToolAgente.objects.get().resultado
+        self.assertIn("periodos", resultado)
+        self.assertEqual(len(resultado["meses"]), 6)
+
+    def test_operativo_no_ve_montos_del_negocio(self):  # propuesta RB-P14
+        self.client.force_authenticate(self.operativo)
+        modelo = ModeloFalso([llamada("indicadores_negocio", {}), AIMessage(content="No tengo acceso.")])
+        self.preguntar(modelo, "¿Cuánto se invirtió este mes?")
+        self.assertNotIn("indicadores_negocio", modelo.tools)
+        self.assertFalse(EjecucionToolAgente.objects.get().permitido)
+
+    def test_propuesta_desde_el_dashboard(self):
+        datos = {"producto_codigo": "MAR-01", "cantidad_sugerida": 10, "justificacion": "Cobertura de 3 días."}
+        r = self.client.post("/api/recomendaciones/", datos, format="json")
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertEqual(r.data["estado"], "PROPUESTA")
+        # Pedirla de nuevo no crea un duplicado, y no cambia el stock.
+        self.assertEqual(self.client.post("/api/recomendaciones/", datos, format="json").data["id"], r.data["id"])
+        self.assertEqual(RecomendacionReposicion.objects.count(), 1)
+        self.assertEqual(Stock.objects.get(producto=self.martillo).cantidad, 2)
+        self.assertEqual(self.client.post("/api/recomendaciones/", {**datos, "cantidad_sugerida": 0}, format="json").status_code, 400)
+        self.client.force_authenticate(self.operativo)
+        self.assertEqual(self.client.post("/api/recomendaciones/", datos, format="json").status_code, 403)

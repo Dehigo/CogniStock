@@ -1486,3 +1486,41 @@ p.ayuda + .filtros,
 .cobertura-urgente { color: var(--cs-danger); background: var(--danger-soft, #fee2e2); }
 .cobertura-pronto { color: var(--cs-warning); background: var(--warning-soft, #fef3c7); }
 .cobertura-ok { color: var(--cs-success); background: var(--success-soft, #dcfce7); }
+.negocio-acciones { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.boton-reponer { border: 1px solid var(--cs-primary-border); background: var(--cs-primary-soft); color: var(--cs-primary); border-radius: 8px; padding: 4px 10px; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.boton-reponer:hover:not(:disabled) { background: var(--cs-primary); color: #fff; }
+.boton-reponer:disabled { cursor: default; border-color: transparent; background: transparent; color: var(--cs-success); }
+.solo-imprimir { display: none; }
+
+/* Reporte impreso o guardado como PDF: solo los indicadores, siempre en colores claros. */
+@media print {
+  /* Se oculta todo lo que no es el reporte; los contenedores del reporte quedan sin márgenes ni columnas. */
+  body :not(:has(.negocio)):not(.negocio):not(.negocio *) { display: none !important; }
+  html, body, body :has(.negocio) {
+    display: block !important; margin: 0 !important; padding: 0 !important; width: auto !important;
+    max-width: none !important; height: auto !important; min-height: 0 !important; overflow: visible !important;
+    background: #fff !important; border: 0 !important; box-shadow: none !important;
+  }
+  .negocio {
+    margin: 0;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
+    --bg-surface: #fff; --bg-surface-soft: #f9fafb; --cs-border: #e3e6ec; --border-subtle: #e3e6ec;
+    --text-primary: #1f2937; --text-secondary: #5b6677; --text-muted: #667085; --text-high-contrast: #111827;
+    --cs-text-primary: #1f2937; --cs-text-secondary: #5b6677; --serie-1: #257de0; --serie-2: #f47230;
+    --cs-success: #15803d; --cs-danger: #b91c1c; --cs-warning: #b45309;
+    --success-soft: #ecfdf3; --danger-soft: #fef2f2; --warning-soft: #fffaeb;
+    color: #1f2937; background: #fff;
+  }
+  .negocio-acciones, .negocio .no-imprimir { display: none !important; }
+  .negocio .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+  .negocio .negocio-graficos { grid-template-columns: 1fr 1fr; }
+  /* La hoja es angosta: se mantienen las tablas normales en vez del formato de celular. */
+  .negocio .tabla { display: table; }
+  .negocio .tabla thead { display: table-header-group; }
+  .negocio .tabla tbody { display: table-row-group; }
+  .negocio .tabla tr { display: table-row; padding: 0; }
+  .negocio .tabla td { display: table-cell; width: auto; }
+  .negocio .tabla td::before { content: none; }
+  .solo-imprimir { display: block; margin: 0; color: #5b6677; font-size: 0.85rem; }
+  .negocio-panel, .kpi { break-inside: avoid; }
+}

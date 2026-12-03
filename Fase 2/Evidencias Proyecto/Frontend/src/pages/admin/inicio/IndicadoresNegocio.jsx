@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { obtenerIndicadoresNegocio } from '../../../services/api';
+import { crearRecomendacion, obtenerIndicadoresNegocio } from '../../../services/api';
+import { mostrarAlerta } from '../../../components/alertas';
 
 const PERIODOS = { hoy: 'Hoy', semana: '7 días', mes: '30 días' };
 const COMPARADO_CON = { hoy: 'ayer', semana: 'los 7 días anteriores', mes: 'los 30 días anteriores' };
@@ -68,6 +69,7 @@ function IndicadoresNegocio({ token }) {
   const [datos, setDatos] = useState(null);
   const [periodo, setPeriodo] = useState('mes');
   const [error, setError] = useState('');
+  const [propuestos, setPropuestos] = useState([]);
 
   useEffect(() => {
     obtenerIndicadoresNegocio(token)
@@ -78,6 +80,24 @@ function IndicadoresNegocio({ token }) {
   if (error) return <p className="error">{error}</p>;
   if (!datos) return <p className="ayuda">Cargando indicadores...</p>;
 
+  // Propone reponer lo que falta para cubrir otro mes de ventas. Una persona la acepta después (como las de la IA).
+  async function proponer(p) {
+    const cantidad = Math.max(1, p.unidades - p.stock);
+    const texto = `¿Proponer reponer ${cantidad} unidades de ${p.nombre}?\nHoy el stock alcanza para ${p.cobertura_dias} días.`;
+    if (!window.confirm(texto)) return;
+    try {
+      await crearRecomendacion(token, {
+        producto_codigo: p.codigo,
+        cantidad_sugerida: cantidad,
+        justificacion: `Desde el dashboard: se vendieron ${p.unidades} en 30 días y el stock (${p.stock}) alcanza para ${p.cobertura_dias} días.`,
+      });
+      setPropuestos([...propuestos, p.codigo]);
+      mostrarAlerta('Propuesta creada. Acéptala o descártala en Asistente IA, en «Propuestas de reposición pendientes».', 'success');
+    } catch (err) {
+      mostrarAlerta(err.message);
+    }
+  }
+
   const actual = datos.periodos[periodo];
   const ultimo = datos.meses[datos.meses.length - 1];
 
@@ -85,12 +105,18 @@ function IndicadoresNegocio({ token }) {
     <div className="negocio">
       <div className="negocio-cabecera">
         <h3 className="seccion-subtitulo">Indicadores del negocio</h3>
-        <div className="negocio-periodos">
-          {Object.entries(PERIODOS).map(([clave, texto]) => (
-            <button key={clave} type="button" className={periodo === clave ? 'activo' : ''} onClick={() => setPeriodo(clave)}>
-              {texto}
-            </button>
-          ))}
+        <p className="solo-imprimir">Reporte CogniStock · {PERIODOS[periodo]} · {new Date().toLocaleString('es-CL')}</p>
+        <div className="negocio-acciones">
+          <button type="button" className="boton boton-secundario" onClick={() => window.print()}>
+            Descargar reporte
+          </button>
+          <div className="negocio-periodos">
+            {Object.entries(PERIODOS).map(([clave, texto]) => (
+              <button key={clave} type="button" className={periodo === clave ? 'activo' : ''} onClick={() => setPeriodo(clave)}>
+                {texto}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -135,11 +161,11 @@ function IndicadoresNegocio({ token }) {
           <div className="tabla-contenedor">
             <table className="tabla">
               <thead>
-                <tr><th>Producto</th><th>Vendidas</th><th>Stock</th><th>Cobertura</th></tr>
+                <tr><th>Producto</th><th>Vendidas</th><th>Stock</th><th>Cobertura</th><th className="no-imprimir"></th></tr>
               </thead>
               <tbody>
                 {datos.mas_vendidos.length === 0 && (
-                  <tr><td colSpan="4" className="tabla-mensaje">Sin ventas en los últimos 30 días.</td></tr>
+                  <tr><td colSpan="5" className="tabla-mensaje">Sin ventas en los últimos 30 días.</td></tr>
                 )}
                 {datos.mas_vendidos.map((p) => (
                   <tr key={p.codigo}>
@@ -150,6 +176,13 @@ function IndicadoresNegocio({ token }) {
                       <span className={`cobertura ${p.cobertura_dias <= 7 ? 'cobertura-urgente' : p.cobertura_dias <= 15 ? 'cobertura-pronto' : 'cobertura-ok'}`}>
                         {p.cobertura_dias <= 7 ? '⚠ ' : ''}{p.cobertura_dias} días
                       </span>
+                    </td>
+                    <td className="no-imprimir">
+                      {p.cobertura_dias <= 15 && (
+                        <button type="button" className="boton-reponer" disabled={propuestos.includes(p.codigo)} onClick={() => proponer(p)}>
+                          {propuestos.includes(p.codigo) ? '✓ Propuesta' : 'Proponer reposición'}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

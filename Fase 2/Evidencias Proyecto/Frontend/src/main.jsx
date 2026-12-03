@@ -1,7 +1,8 @@
 import { createRoot } from 'react-dom/client'
 import './styles/index.css'
 import App from './App.jsx'
-import AlertaAnimada, { mostrarAlerta } from './components/AlertaAnimada.jsx'
+import AlertaAnimada from './components/AlertaAnimada.jsx'
+import { mostrarAlerta } from './components/alertas.js'
 import { aplicarTema, temaGuardado } from './tema.js'
 
 // Aplica el tema guardado (claro u oscuro) antes de mostrar la app.
