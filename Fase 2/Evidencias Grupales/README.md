@@ -1,31 +1,9 @@
-# CogniStock
+# Fase 2 — Evidencias grupales
 
-## Sistema Inteligente de Gestión de Inventario mediante Inteligencia Artificial
+| Archivo | Contenido |
+|---|---|
+| `2.4_GuiaEstudiante_Fase 2_DesarrolloProyecto APT.docx` | Guía de la fase 2: desarrollo del proyecto |
+| `2.6_GuiaEstudiante_Fase 2_Informe Final Proyecto APT.docx` | Informe final de la fase 2 |
 
-CogniStock es un proyecto de título orientado al desarrollo de un sistema inteligente de gestión de inventario, incorporando Inteligencia Artificial para apoyar el control, análisis y gestión de productos y existencias.
-
-## Estado del proyecto
-
-Actualmente el proyecto se encuentra en la **Fase 1: Definición del Proyecto**.
-
-### Fases
-
-- 🟢 Fase 1 - Definición del proyecto
-- ⚪ Fase 2 - Desarrollo del proyecto
-- ⚪ Fase 3 - Presentación final
-
-## Repositorio
-
-Este repositorio contiene las evidencias académicas y, posteriormente, los documentos y componentes asociados al desarrollo de CogniStock.
-
-## Estructura
-
-Fase 1/
-├── Evidencias Individuales/
-└── Evidencias Grupales/
-
-Fase 2/
-└── Pendiente
-
-Fase 3/
-└── Pendiente
+Los documentos del proyecto (requisitos, diseño, plan de pruebas, manual técnico, modelo de datos, planificación)
+y el código están en [`Evidencias Proyecto/`](../Evidencias%20Proyecto/). La instalación del sistema está en el [README principal](../../README.md).

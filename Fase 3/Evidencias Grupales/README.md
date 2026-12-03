@@ -1,31 +1,13 @@
-# CogniStock
+# Fase 3 — Evidencias grupales (entrega final)
 
-## Sistema Inteligente de Gestión de Inventario mediante Inteligencia Artificial
+| Archivo | Contenido |
+|---|---|
+| `Informe_Tecnico_Final_CogniStock.docx` / `.pdf` | Informe técnico final: arquitectura, modelo de datos, API, seguridad, pruebas, resultados y mejoras |
+| `Manual_de_Instalacion_CogniStock.pdf` | Instalación paso a paso, incluido el uso desde el celular |
+| `Manual_de_Usuario_CogniStock.pdf` | Uso del sistema por rol: administrador, encargado y usuario operativo |
+| `Plan_de_Pruebas_CogniStock.pdf` | Casos de prueba, 92 pruebas automatizadas y pruebas de aceptación |
+| `Retrospectiva_Final_CogniStock.pdf` | Retrospectiva final y cierre de sprint |
+| `Cognistock_v3.pptx` | Presentación final (versión vigente) |
+| `Cognistock_v2.pptx`, `Cognistock.pptx` | Versiones anteriores de la presentación |
 
-CogniStock es un proyecto de título orientado al desarrollo de un sistema inteligente de gestión de inventario, incorporando Inteligencia Artificial para apoyar el control, análisis y gestión de productos y existencias.
-
-## Estado del proyecto
-
-Actualmente el proyecto se encuentra en la **Fase 1: Definición del Proyecto**.
-
-### Fases
-
-- 🟢 Fase 1 - Definición del proyecto
-- ⚪ Fase 2 - Desarrollo del proyecto
-- ⚪ Fase 3 - Presentación final
-
-## Repositorio
-
-Este repositorio contiene las evidencias académicas y, posteriormente, los documentos y componentes asociados al desarrollo de CogniStock.
-
-## Estructura
-
-Fase 1/
-├── Evidencias Individuales/
-└── Evidencias Grupales/
-
-Fase 2/
-└── Pendiente
-
-Fase 3/
-└── Pendiente
+Para instalar y ejecutar el sistema, ver el [README principal](../../README.md).

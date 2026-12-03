@@ -1,37 +1,18 @@
-# CogniStock
+# Código fuente del frontend
 
-## Sistema Inteligente de Gestión de Inventario mediante Inteligencia Artificial
+Instalación y comandos: ver el [README del Frontend](../README.md).
 
-CogniStock es un proyecto de título orientado al desarrollo de un sistema inteligente de gestión de inventario, incorporando Inteligencia Artificial para apoyar el control, análisis y gestión de productos y existencias.
+| Archivo o carpeta | Contenido |
+|---|---|
+| `main.jsx` | Punto de entrada de React |
+| `App.jsx` | Sesión (token en `localStorage`), pantalla «Sin conexión» y panel según el rol |
+| `pages/Login.jsx` | Inicio de sesión |
+| `pages/admin/PanelAdmin.jsx` | Estructura del panel: menú lateral y contenido |
+| `pages/admin/secciones.js` | Secciones del menú y roles que ven cada una (los permisos reales los valida la API) |
+| `pages/admin/<sección>/` | Una carpeta por pantalla: inicio (dashboard), cotizaciones, entradas, salidas (QR), movimientos, vencimientos, alertas, agente (asistente IA), productos, categorías, proveedores, ubicaciones, usuarios, bitácora y parámetros |
+| `components/` | Lector QR (`QrScanner.jsx`), alertas y botón de tema claro/oscuro |
+| `services/api.js` | Todas las llamadas a la API REST |
+| `tema.js` | Tema claro/oscuro guardado en el navegador |
+| `styles/` | Hojas de estilo |
 
-## Estado del proyecto
-
-Actualmente el proyecto se encuentra en la **Fase 1: Definición del Proyecto**.
-
-### Fases
-
-- 🟢 Fase 1 - Definición del proyecto
-- ⚪ Fase 2 - Desarrollo del proyecto
-- ⚪ Fase 3 - Presentación final
-
-## Repositorio
-
-Este repositorio contiene las evidencias académicas y, posteriormente, los documentos y componentes asociados al desarrollo de CogniStock.
-
-## Estructura
-
-```text
-Fase 1/
-├── Evidencias Individuales/
-└── Evidencias Grupales/
-
-Fase 2/
-└── Pendiente
-
-Fase 3/
-└── Pendiente
-```
-
-## Frontend
-
-Este repositorio incluye una implementación inicial del frontend en React + Vite para el panel de gestión de inventario.
+Regla del proyecto: las validaciones y las reglas de negocio están en el backend; el frontend solo las muestra.

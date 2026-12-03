@@ -1,113 +1,102 @@
 # Backend de CogniStock
 
-Este es un proyecto de Django configurado con un entorno virtual basado en Python 3.10 via `pyenv` y una base de datos PostgreSQL ejecutándose en un contenedor Docker.
+API REST en **Django 5.2 + Django REST Framework 3.18** con **PostgreSQL 16** (en Docker).
+Aquí viven todas las reglas de negocio, los permisos por rol y el agente IA (LangChain + Groq).
+La web y el escritorio solo consumen esta API.
 
----
+> Si es tu primera vez, empieza por la [instalación rápida del README principal](../../../README.md#instalación-rápida).
 
-## Requisitos Previos
+## Requisitos
 
-Asegúrate de tener instalados los siguientes componentes en tu sistema:
+- Python 3.10 (puede instalarse con [pyenv](https://github.com/pyenv/pyenv))
+- Docker con Docker Compose
 
-* [pyenv](https://github.com/pyenv/pyenv)
-* [pyenv-virtualenv](https://github.com/pyenv/pyenv-virtualenv) (opcional, si prefieres gestionar entornos virtuales directamente con pyenv)
-* [Docker](https://www.docker.com/) y [Docker Compose](https://docs.docker.com/compose/)
-* [Git](https://git-scm.com/)
+## 1. Variables de entorno
 
----
-
-## Configuración del Entorno de Desarrollo
-
-### 1. Clonar el Repositorio
+Copia el ejemplo y complétalo. El archivo `.env` no se sube al repositorio.
 
 ```bash
-git clone https://github.com/Dehigo/CogniStock/
-cd CogniStock
+cp .env.example .env
 ```
-### 2. Configurar Python 3.10 con pyenv
 
-Instala Python 3.10 si aún no lo tienes instalado:
+| Variable | Para qué sirve |
+|---|---|
+| `DEBUG` | `True` en desarrollo |
+| `SECRET_KEY` | Clave de Django (cualquier texto largo y secreto) |
+| `ALLOWED_HOSTS` | Hosts que acepta Django. Agrega la IP del PC si lo usas desde la red |
+| `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Deben coincidir con `docker-compose.yml` |
+| `DB_HOST`, `DB_PORT` | `localhost` y `5432` |
+| `CORS_ALLOWED_ORIGINS` | Orígenes del frontend (por defecto `http://localhost:5173`) |
+| `GROQ_API_KEY` | Clave de Groq para el asistente IA. Sin ella, el resto del sistema funciona igual |
+| `GROQ_MODEL` | Modelo de Groq (`openai/gpt-oss-120b`) |
+| `FRANKFURTER_BASE_URL`, `NAGER_DATE_BASE_URL`, `PRODUCTOS_API_BASE_URL` | APIs externas: tipo de cambio, feriados y búsqueda por código de barras |
+
+## 2. Base de datos
 
 ```bash
-pyenv install 3.10
+docker compose up -d db     # PostgreSQL 16 en localhost:5432
+docker ps                   # comprobar que el contenedor está arriba
 ```
 
-Crea y activa el entorno virtual para este proyecto:
+## 3. Entorno de Python y dependencias
 
-```bash 
-# Crear el entorno virtual
-pyenv virtualenv 3.10 venv-django
- 
-# Establecer la versión local dentro del directorio del proyecto
-pyenv local venv
-```
-
-### Crea tus Variables de Entorno
-
-```
-DEBUG=True
-SECRET_KEY=
-DB_NAME=
-DB_USER=
-DB_PASSWORD=
-DB_HOST=
-DB_PORT=
-```
-
-### 3. Instalar dependencias de Python
-```bash 
-python -m pip install --upgrade pip
+```bash
+python -m venv venv
+source venv/bin/activate        # en Windows: venv\Scripts\activate
 pip install -r requirements.txt
-``` 
-## PostgreSQL en Docker
-
-### 1. Iniciar el Contenedor de PostgreSQL
-```bash 
-docker-compose up -d postgres
 ```
 
-Para verificar que el servicio está corriendo correctamente:
-```bash 
-docker ps
-```
+## 4. Preparar los datos y levantar la API
 
-## Ejecución del Proyecto Django
-
-### 1. Aplicar Migraciones
-Ejecuta las migraciones pendientes para preparar el esquema en la base de datos PostgreSQL:
-```bash 
+```bash
 python manage.py migrate
+python manage.py cargar_demo     # roles, catálogos, 3 usuarios y 5 meses de historia
+python manage.py runserver       # http://localhost:8000/api/
 ```
 
-### 2. Crear un Superusuario
-Crea la cuenta de administrador para acceder al panel de Django:
-```bash 
-python manage.py createsuperuser
+- `cargar_demo` muestra la contraseña de los usuarios al terminar. Con `--reiniciar` borra todo y vuelve a cargar los datos de demostración.
+- Si prefieres empezar sin datos de demostración, usa `python manage.py cargar_catalogos` (solo roles, estados y monedas) y `python manage.py createsuperuser`.
+- Para comprobar que la API responde: `curl http://localhost:8000/api/health/`.
+
+## Comandos útiles
+
+| Comando | Qué hace |
+|---|---|
+| `python manage.py test` | Ejecuta las 92 pruebas automatizadas |
+| `python manage.py makemigrations` | Crea migraciones después de cambiar `models.py` |
+| `python manage.py shell` | Consola de Django |
+| `docker compose exec db psql -U <DB_USER> -d <DB_NAME>` | Consola de PostgreSQL |
+
+## Estructura
+
+```text
+Backend/
+├── CogniStock/               configuración de Django (settings.py, urls.py)
+├── api/
+│   ├── models.py             modelo de datos
+│   ├── servicio_inventario.py único punto donde cambia el stock (transacción + movimiento)
+│   ├── permissions.py        permisos por rol
+│   ├── agente.py             asistente IA: herramientas de solo lectura o propuesta
+│   ├── indicadores.py        cálculos del dashboard del negocio
+│   ├── integraciones.py      APIs externas
+│   ├── bitacora.py           registro de auditoría
+│   ├── views/ · serializers/ endpoints de la API
+│   ├── management/commands/  cargar_catalogos y cargar_demo
+│   └── tests/                pruebas automatizadas
+├── docker-compose.yml        PostgreSQL
+├── requirements.txt
+└── .env.example
 ```
 
-### 3. Iniciar el Servidor de Desarrollo
-Crea la cuenta de administrador para acceder al panel de Django:
-```bash 
-python manage.py runserver
-```
-El proyecto estará disponible en http://127.0.0.1:8000/.
+## Reglas que protege el backend
 
-Comandos Útiles
+- Solo una cotización **APROBADA** permite registrar entradas.
+- El stock cambia únicamente en `servicio_inventario.py`, dentro de una transacción, y siempre deja un movimiento.
+- Las salidas descuentan primero el lote que vence antes (FEFO).
+- La IA no ejecuta operaciones: solo consulta o deja propuestas que una persona acepta o descarta.
 
-    Crear nuevas migraciones: python manage.py makemigrations
+## Problemas comunes
 
-    Ejecutar pruebas unitarias: python manage.py test
-
-    Acceder a la consola interactiva de Django: python manage.py shell
-
-    Acceder a la consola de PostgreSQL en Docker:
-    
-    docker-compose exec postgres psql -U nombre-d usuario
-
-### Estructura del Proyecto
-
-    ├── .env          # Variables de entorno
-    ├── .gitignore            # Archivos excluidos en Git
-    ├── docker-compose.yml    # Configuración de Docker para PostgreSQL
-    ├── manage.py             # Script principal de gestión de Django
-    ├── requirements.txt      # Dependencias de Python
-    └── README.md             # Documentación del proyecto
+- **`could not connect to server`:** el contenedor de PostgreSQL no está arriba (`docker compose up -d db`), o los `DB_*` del `.env` no coinciden con `docker-compose.yml`.
+- **`DisallowedHost`:** agrega el host o la IP a `ALLOWED_HOSTS` en el `.env`.
+- **El asistente IA responde con error:** revisa que `GROQ_API_KEY` esté en el `.env` y que haya internet.
