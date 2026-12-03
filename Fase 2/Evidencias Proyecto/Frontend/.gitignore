@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Certificado propio para probar en el celular (npm run cert)
+.cert

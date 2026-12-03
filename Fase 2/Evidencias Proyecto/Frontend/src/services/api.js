@@ -32,7 +32,8 @@ async function pedir(ruta, { token, ...opciones } = {}) {
     try {
       datos = await respuesta.json();
     } catch {
-      datos = null;
+      // Si una respuesta correcta llega cortada, es mejor avisar que entregar datos vacíos a la pantalla.
+      if (respuesta.ok) throw new Error('La respuesta del servidor llegó incompleta. Intenta de nuevo.');
     }
   } else {
     const texto = await respuesta.text();

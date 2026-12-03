@@ -49,7 +49,7 @@ export default function QrScanner({ onScanSuccess }) {
                 } else {
                     try {
                         scannerRef.current.clear();
-                    } catch (e) {}
+                    } catch { /* ya estaba detenido */ }
                 }
             }
         };
@@ -71,7 +71,7 @@ export default function QrScanner({ onScanSuccess }) {
         } finally {
             try {
                 await html5QrCodeFile.clear();
-            } catch (e) {}
+            } catch { /* ya estaba detenido */ }
             event.target.value = '';
         }
     };

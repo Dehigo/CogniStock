@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:celular": "vite --host --mode celular --port 5443",
+    "cert": "mkdir -p .cert && openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj /CN=cognistock-demo -keyout .cert/dev.key -out .cert/dev.crt"
   },
   "dependencies": {
     "html5-qrcode": "^2.3.8",

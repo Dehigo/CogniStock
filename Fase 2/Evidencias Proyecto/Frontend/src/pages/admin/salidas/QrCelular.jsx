@@ -14,7 +14,7 @@ function QrCelular() {
 
   if (esLocal) {
     return (
-      <p style={{ margin: '0 0 12px', fontSize: '0.85rem', color: '#cbd5e1' }}>
+      <p style={{ margin: '0 0 12px', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
         Para escanear con el celular, abre CogniStock con la dirección de red o del túnel HTTPS (no con localhost) y
         aquí aparecerá un QR para continuar en el teléfono.
       </p>
@@ -28,10 +28,10 @@ function QrCelular() {
       )}
       <div style={{ flex: 1, minWidth: '180px' }}>
         <p style={{ margin: '0 0 6px', fontWeight: 600 }}>¿Estás en el computador?</p>
-        <p style={{ margin: '0 0 6px', fontSize: '0.9rem', color: '#cbd5e1' }}>
+        <p style={{ margin: '0 0 6px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
           Escanea este QR con el celular para abrir Salidas allá y usar su cámara.
         </p>
-        <span style={{ fontSize: '0.8rem', color: '#94a3b8', wordBreak: 'break-all' }}>{url}</span>
+        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', wordBreak: 'break-all' }}>{url}</span>
       </div>
     </div>
   );
