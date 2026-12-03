@@ -1362,8 +1362,16 @@ p.ayuda + .filtros,
   }
 
   .panel-subtitulo,
-  .panel-usuario-datos {
+  .panel-usuario-datos,
+  .panel-logo {
     display: none;
+  }
+
+  /* La cabecera completa cabe en 360 px */
+  .panel-cabecera,
+  .panel-cabecera-izq,
+  .panel-sesion {
+    gap: 8px;
   }
 
   .seccion-cabecera {
