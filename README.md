@@ -26,7 +26,19 @@ Incluye un dashboard con indicadores del negocio y un asistente IA que consulta 
 
 Ningún cliente se conecta a la base de datos: todo pasa por la API, donde viven las reglas de negocio y los permisos por rol.
 
+## Instalación automática
+
+Un script instala lo que falte (Git, Python, Node.js, Docker), descarga el código, prepara la base de datos con los datos de demostración y abre CogniStock en el navegador. Se puede volver a ejecutar para iniciar el sistema otra vez.
+
+- **Windows 10/11:** doble clic en `instalar.bat`, o en PowerShell, sin descargar nada antes:
+  `irm https://raw.githubusercontent.com/Dehigo/CogniStock/main/instalar.ps1 | iex`
+  La primera vez, Docker Desktop puede pedir aceptar sus condiciones o reiniciar el PC; después hay que volver a ejecutar el script.
+- **Linux (Ubuntu/Debian):** `bash instalar.sh`, o sin descargar nada antes:
+  `curl -fsSL https://raw.githubusercontent.com/Dehigo/CogniStock/main/instalar.sh | bash`
+
 ## Instalación rápida
+
+Paso a paso, si prefieres no usar el script:
 
 Requisitos: Git, Docker, Python 3.10, Node.js 22 (por ejemplo con `nvm`) y OpenSSL (solo para el modo celular).
 
