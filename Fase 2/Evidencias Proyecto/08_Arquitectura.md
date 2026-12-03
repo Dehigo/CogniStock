@@ -3,7 +3,7 @@
 ```mermaid
 flowchart LR
     U[Usuario] --> W[React Web]
-    U --> D[PySide6 Desktop]
+    U --> D[NW.js Desktop]
     W --> API[Django REST Framework]
     D --> API
     API --> DB[(PostgreSQL)]
