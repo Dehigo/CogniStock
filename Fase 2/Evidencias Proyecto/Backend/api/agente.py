@@ -24,7 +24,7 @@ from api.models import (
 )
 from api.servicio_inventario import limite_aviso_vencimiento
 
-MAX_PASOS = 4  # máximo de idas y vueltas con el modelo por pregunta
+MAX_PASOS = 8  # máximo de idas y vueltas con el modelo por pregunta
 LIMITE_RESULTADOS = 15
 
 INSTRUCCIONES = """Eres el asistente de inventario de CogniStock. Respondes en español, breve y con datos concretos.
@@ -164,12 +164,17 @@ def _ejecutar_tool(conversacion, llamada):
         resultado = {"error": f"No se pudo ejecutar {nombre}: {error}"}
 
     if nombre == "proponer_reposicion" and "error" not in resultado:
-        recomendacion = RecomendacionReposicion.objects.create(
-            producto_id=resultado["producto_id"],
-            cantidad_sugerida=resultado["cantidad"],
-            justificacion=resultado["justificacion"] or "Propuesta del agente.",
-            conversacion=conversacion,
-        )
+        # Si el producto ya tiene una propuesta pendiente, se usa esa en vez de crear un duplicado.
+        recomendacion = RecomendacionReposicion.objects.filter(
+            producto_id=resultado["producto_id"], estado=RecomendacionReposicion.Estado.PROPUESTA
+        ).first()
+        if recomendacion is None:
+            recomendacion = RecomendacionReposicion.objects.create(
+                producto_id=resultado["producto_id"],
+                cantidad_sugerida=resultado["cantidad"],
+                justificacion=resultado["justificacion"] or "Propuesta del agente.",
+                conversacion=conversacion,
+            )
         resultado = {**resultado, "recomendacion_id": recomendacion.id, "estado": "PROPUESTA"}
 
     EjecucionToolAgente.objects.create(
@@ -198,7 +203,11 @@ def consultar(usuario, pregunta, modelo=None):
             resultado = _ejecutar_tool(conversacion, llamada)
             mensajes.append(ToolMessage(content=str(resultado), tool_call_id=llamada["id"]))
     else:
-        conversacion.respuesta = "No pude completar la consulta. Prueba con una pregunta más específica."
+        # Se acabaron las vueltas: una última llamada sin herramientas para que responda con lo que ya sabe.
+        mensajes.append(HumanMessage("Ya no puedes usar más herramientas. Responde con la información que ya tienes."))
+        respuesta = _invocar(modelo, mensajes, usuario)
+        tokens += (respuesta.usage_metadata or {}).get("total_tokens", 0)
+        conversacion.respuesta = respuesta.content
 
     conversacion.tokens_usados = tokens or None
     conversacion.save(update_fields=["respuesta", "tokens_usados"])

@@ -95,6 +95,20 @@ class AgenteTests(TestCase):
         self.assertEqual(r.status_code, 409)
         self.assertEqual(Stock.objects.get(producto=self.martillo).cantidad, 2)
 
+    def test_responde_aunque_se_acaben_las_vueltas(self):
+        # El modelo pide herramientas en todas las vueltas; al final igual debe responder con texto.
+        pedidos = [llamada("productos_stock_bajo", {}) for _ in range(agente.MAX_PASOS)]
+        modelo = ModeloFalso(pedidos + [AIMessage(content="Conviene reponer Martillo.")])
+        r = self.preguntar(modelo, "¿Conviene reponer algún producto?")
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual(r.data["respuesta"], "Conviene reponer Martillo.")
+
+    def test_no_duplica_propuestas_pendientes(self):
+        propuesta = {"codigo_producto": "MAR-01", "cantidad": 10, "justificacion": "Bajo el mínimo"}
+        for _ in range(2):  # la misma pregunta dos veces
+            self.preguntar(ModeloFalso([llamada("proponer_reposicion", propuesta), AIMessage(content="Listo.")]))
+        self.assertEqual(RecomendacionReposicion.objects.count(), 1)
+
     def test_tools_directas(self):
         self.assertEqual([p["codigo"] for p in agente.buscar_productos.invoke({"texto": "cla"})], ["CLA-01"])
         self.assertIn("error", agente.proponer_reposicion.invoke(

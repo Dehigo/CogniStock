@@ -66,22 +66,6 @@ function Agente({ token, usuarioActual }) {
       </p>
 
       <div className="agente-conversacion">
-        {conversacion.length === 0 && (
-          <div className="agente-sugerencias">
-            {SUGERENCIAS.map((sugerencia) => (
-              <button
-                key={sugerencia}
-                type="button"
-                className="boton boton-chip"
-                onClick={() => preguntar(sugerencia)}
-                disabled={enviando}
-              >
-                {sugerencia}
-              </button>
-            ))}
-          </div>
-        )}
-
         {conversacion.map((mensaje) => (
           <div key={mensaje.id} className="agente-turno">
             <p className="agente-pregunta">{mensaje.pregunta}</p>
@@ -100,6 +84,21 @@ function Agente({ token, usuarioActual }) {
       </div>
 
       {error && <p className="error">{error}</p>}
+
+      {/* Las preguntas sugeridas quedan siempre visibles, también después de chatear. */}
+      <div className="agente-sugerencias">
+        {SUGERENCIAS.map((sugerencia) => (
+          <button
+            key={sugerencia}
+            type="button"
+            className="boton boton-chip"
+            onClick={() => preguntar(sugerencia)}
+            disabled={enviando}
+          >
+            {sugerencia}
+          </button>
+        ))}
+      </div>
 
       <form
         className="filtros filtros-acciones"
